@@ -213,7 +213,7 @@ exec_once = [
 "SUPER+n" = "spawn,kitty nvim"
 "SUPER+SHIFT+n" = "spawn,zeditor"
 "SUPER+s" = "spawn,steam"  # open steam (already running in the tray, so this just shows the window)
-"SUPER+e" = "spawn,kitty yazi"
+"SUPER+e" = "spawn,/home/nikolas/.config/mango/scripts/scratchpad files"  # yazi scratchpad: show / hide on any monitor, remembers the folder
 "SUPER+SHIFT+e" = "spawn,nautilus"
 "SUPER+XF86AudioMute" = "spawn,/home/nikolas/.config/mango/scripts/scratchpad mixer"  # super + knob press: wiremix scratchpad (knob alone still mutes)
 
@@ -557,6 +557,13 @@ is_overlay = 1
 is_named_scratchpad = 1
 width = 1200
 height = 700
+
+# yazi: named scratchpad on SUPER+e
+[[rule.window_rule]]
+app_id = "^yazi$"
+is_named_scratchpad = 1
+width = 1400
+height = 800
 
 # waypaper (opened from the theme picker): floating in the middle
 [[rule.window_rule]]
