@@ -53,21 +53,6 @@
     "on-click-right": "/home/nikolas/.config/mango/scripts/powermenu",
     "on-click": "/home/nikolas/.config/mango/eww/scripts/popup.sh power"
   },
-  "network": {
-    "format-wifi": "{icon}",
-    "format-ethernet": "󰈀",
-    "format-linked": "󰈀",
-    "format-disconnected": "⚠",
-    "format-icons": [
-      "󰤯",
-      "󰤟",
-      "󰤢",
-      "󰤥",
-      "󰤨"
-    ],
-    "tooltip": true,
-    "tooltip-format-wifi": "{essid}\nSignal {signalStrength}% ({signaldBm} dBm)\n{frequency} GHz"
-  },
   "pulseaudio": {
     "format": "<span alpha=\"55%\">{icon}</span> {volume}%",
     "format-muted": "<span alpha=\"55%\">󰝟</span> mute",
@@ -143,14 +128,6 @@
     "tooltip": true,
     "on-click": "/home/nikolas/.config/mango/eww/scripts/popup.sh wifi",
     "on-click-middle": "kitty --class=com.floating.tui -o remember_window_size=no -o initial_window_width=90c -o initial_window_height=30c -o window_padding_width=0 impala > /dev/null 2>&1"
-  },
-  "custom/tray-l": {
-    "format": "",
-    "tooltip": false
-  },
-  "custom/tray-r": {
-    "format": "",
-    "tooltip": false
   },
   "group/tray-drawer": {
     "orientation": "horizontal",

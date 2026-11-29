@@ -15,8 +15,6 @@
 (defpoll shuffle :interval "1s" :initial "Off"
   "playerctl shuffle 2>/dev/null || echo Off")
 
-(defvar media_inside false)
-(defvar media_token "0")
 
 (defwidget row [key value ?cls]
   (box :orientation "h" :space-evenly false
@@ -61,7 +59,7 @@
   :stacking "overlay"
   :exclusive false
   :focusable false
-  (eventbox :onhover "eww -c ~/.config/mango/eww update media_inside=true"
+  (eventbox
 
     (media-player)))
 
@@ -86,17 +84,13 @@
 ;; ─────────────────────────────────────────────
 ;;  Calendar and system popups (scripts/popup.sh)
 ;; ─────────────────────────────────────────────
-(defvar calendar_inside false)
-(defvar calendar_token "0")
-(defvar system_inside false)
-(defvar system_token "0")
 
 (defvar cal_off 0)
 (defvar cal_title "")
 (defvar cal_text "")
 (defvar sys_text "")
 
-(defpoll sys_poll :interval "2s" :run-while {system_inside}
+(defpoll sys_poll :interval "2s"
   "~/.config/mango/eww/scripts/sys.sh")
 
 (defwidget calendar-popup []
@@ -115,9 +109,9 @@
 
 (defwindow calendar
   :monitor 0
-  :geometry (geometry :y "8px" :width "300px" :anchor "top center")
+  :geometry (geometry :y "8px" :width "440px" :anchor "top center")
   :stacking "overlay" :exclusive false :focusable false
-  (eventbox :onhover "eww -c ~/.config/mango/eww update calendar_inside=true"
+  (eventbox
 
     (calendar-popup)))
 
@@ -125,15 +119,13 @@
   :monitor 0
   :geometry (geometry :x "8px" :y "8px" :width "440px" :anchor "top left")
   :stacking "overlay" :exclusive false :focusable false
-  (eventbox :onhover "eww -c ~/.config/mango/eww update system_inside=true"
+  (eventbox
 
     (system-popup)))
 
 ;; ─────────────────────────────────────────────
 ;;  Power popup (scripts/popup.sh power)
 ;; ─────────────────────────────────────────────
-(defvar power_inside false)
-(defvar power_token "0")
 (defvar power_confirm "")
 (defvar power_uptime "")
 
@@ -157,15 +149,13 @@
   :monitor 0
   :geometry (geometry :x "8px" :y "8px" :width "260px" :anchor "top right")
   :stacking "overlay" :exclusive false :focusable false
-  (eventbox :onhover "eww -c ~/.config/mango/eww update power_inside=true"
+  (eventbox
 
     (power-popup)))
 
 ;; ─────────────────────────────────────────────
 ;;  Audio popup (scripts/popup.sh audio)
 ;; ─────────────────────────────────────────────
-(defvar audio_inside false)
-(defvar audio_token "0")
 (defvar audio '{"vol":0,"muted":false,"mic":0,"mic_muted":false,"apps":[],"sinks":[]}')
 
 (defwidget audio-row [key value muted cmd onmute icon]
@@ -221,15 +211,13 @@
   :monitor 0
   :geometry (geometry :x "8px" :y "8px" :width "400px" :anchor "top right")
   :stacking "overlay" :exclusive false :focusable false
-  (eventbox :onhover "eww -c ~/.config/mango/eww update audio_inside=true"
+  (eventbox
 
     (audio-popup)))
 
 ;; ─────────────────────────────────────────────
 ;;  Wifi popup (scripts/popup.sh wifi)
 ;; ─────────────────────────────────────────────
-(defvar wifi_inside false)
-(defvar wifi_token "0")
 (defvar wifi_open false)  ; true while the wifi popup is open (scripts/popup.sh)
 (defpoll eth :interval "1s" :run-while wifi_open
   :initial '{"connected":false,"dev":"","ip":"","gw":"","link":"","down":"","up":"","rx":"","tx":""}'
@@ -274,15 +262,13 @@
   :monitor 0
   :geometry (geometry :x "8px" :y "8px" :width "440px" :anchor "top right")
   :stacking "overlay" :exclusive false :focusable false
-  (eventbox :onhover "eww -c ~/.config/mango/eww update wifi_inside=true"
+  (eventbox
 
     (wifi-popup)))
 
 ;; ─────────────────────────────────────────────
 ;;  Bluetooth popup (scripts/popup.sh bluetooth)
 ;; ─────────────────────────────────────────────
-(defvar bluetooth_inside false)
-(defvar bluetooth_token "0")
 (defvar bluetooth '{"powered":false,"connected":0,"devices":[]}')
 
 (defwidget bluetooth-popup []
@@ -311,7 +297,7 @@
   :monitor 0
   :geometry (geometry :x "8px" :y "8px" :width "380px" :anchor "top right")
   :stacking "overlay" :exclusive false :focusable false
-  (eventbox :onhover "eww -c ~/.config/mango/eww update bluetooth_inside=true"
+  (eventbox
 
     (bluetooth-popup)))
 
