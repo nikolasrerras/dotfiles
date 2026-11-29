@@ -17,10 +17,11 @@ zoxide init fish | source
 
 
 
-# no fastfetch inside tmux (dropdown terminal)
-if set -q TMUX
+# no fastfetch inside tmux (niri dropdown) or with NO_FASTFETCH set (mango dropdown)
+if set -q TMUX; or set -q NO_FASTFETCH
     function fish_greeting; end
 end
+set -e NO_FASTFETCH  # do not pass it on to terminals opened from here
 
 # starship prompt (comment out to go back to the CachyOS prompt)
 starship init fish | source

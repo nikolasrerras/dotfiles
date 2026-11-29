@@ -1,8 +1,13 @@
 [opener]
+# gui openers start the app in the background, then: inside the mango yazi scratchpad (YAZI_SCRATCHPAD=1, set by
+# ~/.config/mango/scripts/scratchpad) it hides the scratchpad so the opened file is not covered;
+# anywhere else (niri, yazi started from a terminal) the variable is unset and nothing happens
 edit  = [ { run = "nvim %s", block = true, desc = "Neovim", for = "unix" } ]
-image = [ { run = "imv %s", orphan = true, desc = "imv", for = "unix" } ]
-pdf   = [ { run = "zathura %s", orphan = true, desc = "Zathura", for = "unix" } ]
-play  = [ { run = "mpv %s", orphan = true, desc = "mpv", for = "unix" } ]
+image = [ { run = 'imv %s & [ -z "$YAZI_SCRATCHPAD" ] || "$HOME/.config/mango/scripts/scratchpad" files', orphan = true, desc = "imv", for = "unix" } ]
+pdf   = [ { run = 'zathura %s & [ -z "$YAZI_SCRATCHPAD" ] || "$HOME/.config/mango/scripts/scratchpad" files', orphan = true, desc = "Zathura", for = "unix" } ]
+play  = [ { run = 'mpv %s & [ -z "$YAZI_SCRATCHPAD" ] || "$HOME/.config/mango/scripts/scratchpad" files', orphan = true, desc = "mpv", for = "unix" } ]
+# everything else (documents etc.): the default app, one xdg-open per selected file
+open  = [ { run = 'for f in %s; do xdg-open "$f" & done; [ -z "$YAZI_SCRATCHPAD" ] || "$HOME/.config/mango/scripts/scratchpad" files', orphan = true, desc = "Open", for = "linux" } ]
 
 [open]
 prepend_rules = [
