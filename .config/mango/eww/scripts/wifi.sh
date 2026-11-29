@@ -83,7 +83,7 @@ case "${1:-}" in
       sleep 1; refresh
     else
       # new network with a password: let impala ask for it
-      eww close wifi
+      "$HOME/.config/mango/eww/scripts/popup.sh" close
       setsid -f $IMPALA >/dev/null 2>&1
     fi ;;
   disconnect) iwctl station "$IFACE" disconnect; sleep 1; refresh ;;
