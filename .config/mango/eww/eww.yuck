@@ -141,11 +141,11 @@
   (box :class "player power" :orientation "v" :space-evenly false
     (label :class "prompt" :xalign 0 :text "~/power ❯ up ${power_uptime}")
     (box :class "controls" :orientation "v" :space-evenly false :spacing 4
-      (button :class "btn" :onclick "eww -c ~/.config/mango/eww close power; setsid -f ~/.config/mango/scripts/lock >/dev/null 2>&1" (label :xalign 0 :text "󰌾 lock"))
+      (button :class "btn" :onclick "~/.config/mango/eww/scripts/popup.sh close; setsid -f ~/.config/mango/scripts/lock >/dev/null 2>&1" (label :xalign 0 :text "󰌾 lock"))
       (button :class {power_confirm == "logout" ? "btn active" : "btn"}
               :onclick {power_confirm == "logout" ? "mmsg dispatch quit" : "eww -c ~/.config/mango/eww update power_confirm=logout"}
               (label :xalign 0 :text {power_confirm == "logout" ? "󰗼 sure?" : "󰗼 logout"}))
-      (button :class "btn" :onclick "eww -c ~/.config/mango/eww close power; systemctl suspend" (label :xalign 0 :text "󰤄 suspend"))
+      (button :class "btn" :onclick "~/.config/mango/eww/scripts/popup.sh close; systemctl suspend" (label :xalign 0 :text "󰤄 suspend"))
       (button :class {power_confirm == "restart" ? "btn active" : "btn"}
               :onclick {power_confirm == "restart" ? "systemctl reboot" : "eww -c ~/.config/mango/eww update power_confirm=restart"}
               (label :xalign 0 :text {power_confirm == "restart" ? "󰜉 sure?" : "󰜉 restart"}))
@@ -214,7 +214,7 @@
           (label :xalign 0 :limit-width 42 :text "${s.default ? '●' : '○'} ${s.desc}"))))
     (box :class "controls" :orientation "h" :space-evenly true
       (button :class "btn"
-              :onclick "eww -c ~/.config/mango/eww close audio; setsid -f /home/nikolas/.config/mango/scripts/scratchpad mixer >/dev/null 2>&1"
+              :onclick "~/.config/mango/eww/scripts/popup.sh close; setsid -f /home/nikolas/.config/mango/scripts/scratchpad mixer >/dev/null 2>&1"
               "mixer"))))
 
 (defwindow audio
@@ -267,7 +267,7 @@
       (button :class "btn" :visible {wifi.ssid != "" && !eth.connected}
               :onclick "setsid -f ~/.config/mango/eww/scripts/wifi.sh disconnect" "disconnect")
       (button :class "btn"
-              :onclick "eww -c ~/.config/mango/eww close wifi; setsid -f kitty --class=com.floating.tui -o remember_window_size=no -o initial_window_width=90c -o initial_window_height=30c -o window_padding_width=0 impala >/dev/null 2>&1"
+              :onclick "~/.config/mango/eww/scripts/popup.sh close; setsid -f kitty --class=com.floating.tui -o remember_window_size=no -o initial_window_width=90c -o initial_window_height=30c -o window_padding_width=0 impala >/dev/null 2>&1"
               "impala"))))
 
 (defwindow wifi
@@ -304,7 +304,7 @@
       (button :class "btn" :visible {bluetooth.connected > 0}
               :onclick "setsid -f ~/.config/mango/eww/scripts/bluetooth.sh disconnect" "disconnect")
       (button :class "btn"
-              :onclick "eww -c ~/.config/mango/eww close bluetooth; setsid -f kitty --class=com.floating.tui -o remember_window_size=no -o initial_window_width=90c -o initial_window_height=30c -o window_padding_width=0 bluetui >/dev/null 2>&1"
+              :onclick "~/.config/mango/eww/scripts/popup.sh close; setsid -f kitty --class=com.floating.tui -o remember_window_size=no -o initial_window_width=90c -o initial_window_height=30c -o window_padding_width=0 bluetui >/dev/null 2>&1"
               "bluetui"))))
 
 (defwindow bluetooth
