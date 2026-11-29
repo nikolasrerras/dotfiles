@@ -64,9 +64,11 @@ bar: cpu/mem/gpu right   btop
 bar: volume click        audio popup
 bar: volume scroll       volume (with osd)
 bar: volume right        mute
-bar: volume middle       wiremix
+bar: volume middle       mixer scratchpad
 bar: bluetooth click     bluetooth popup
-bar: network click       impala
+bar: bluetooth middle    bluetui
+bar: network click       wifi / eth popup
+bar: network middle      impala
 bar: power  click        power popup (lock / logout / suspend / restart / shutdown)
 bar: power  right        power menu
 fish: Ctrl+R             history search (atuin)
