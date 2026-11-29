@@ -1,0 +1,133 @@
+#!/usr/bin/env bash
+# record — screen recording and instant replay with gpu-screen-recorder (mango)
+#   record screen    start / stop recording the monitor under the pointer (same pick as shot screen)
+#   record region    start / stop recording a region picked with slurp
+#   record replay    turn the replay buffer (last 30s, kept in ram) on / off
+#   record save      save the last 30s of the replay buffer
+#   record click     waybar click: stop the recording, or save the replay
+#   record status    json for the waybar module (custom/rec)
+# files go to ~/Videos/Recordings and ~/Videos/Replays; a notification shows each saved file
+# gpu-screen-recorder runs this script itself after every save (-sc), with the file path as $1
+
+rec_dir="$HOME/Videos/Recordings"
+replay_dir="$HOME/Videos/Replays"
+replay_secs=30
+run="${XDG_RUNTIME_DIR:-/tmp}"
+rec_pid="$run/record.pid"
+replay_pid="$run/record-replay.pid"
+self="$(readlink -f "$0")"
+
+# true if the pid file points to a running gpu-screen-recorder
+running() {
+  local pid
+  [[ -f $1 ]] && pid=$(<"$1") && [[ $(ps -o comm= -p "$pid" 2>/dev/null) == gpu-screen-reco* ]]
+}
+
+# tell waybar to rerun the custom/rec module
+bar() { pkill -RTMIN+8 -x waybar 2>/dev/null; }
+
+# monitor under the pointer (DP-1 / DP-2), the same one shot screen picks
+monitor() {
+  local m
+  m=$("$HOME/.config/mango/scripts/focused-output")
+  echo "${m:-DP-1}"
+}
+
+# start gpu-screen-recorder detached: start <pid file> <args...>
+# waits a moment so the process is really gpu-screen-recorder before waybar asks, and reports a failed start
+start() {
+  local pidfile=$1
+  shift
+  setsid gpu-screen-recorder "$@" </dev/null >"$run/record.log" 2>&1 &
+  echo $! > "$pidfile"
+  sleep 0.2
+  if ! running "$pidfile"; then
+    rm -f "$pidfile"
+    notify-send -u critical -a record "recording failed to start"
+    exit 1
+  fi
+  bar
+}
+
+# stop a recorder by its pid file and wait (at most 5s) for it to finish writing the file
+stop() {
+  local pid i
+  pid=$(<"$1")
+  kill -INT "$pid" 2>/dev/null
+  for i in {1..50}; do
+    kill -0 "$pid" 2>/dev/null || break
+    sleep 0.1
+  done
+  if kill -0 "$pid" 2>/dev/null; then
+    notify-send -u critical -a record "recorder still running" "pid $pid did not stop in 5s"
+    return 1
+  fi
+  rm -f "$1"
+  bar
+}
+
+# gpu-screen-recorder calls this after a save: $1 = file path
+if [[ ${1:-} == /* && -f $1 ]]; then
+  notify-send -a record "saved" "${1/#$HOME/\~}"
+  exit 0
+fi
+
+case "${1:-}" in
+  screen|region)
+    if running "$rec_pid"; then
+      stop "$rec_pid"
+      exit 0
+    fi
+    if [[ $1 == region ]]; then
+      # same look as shot: theme colours for the selection
+      source "$HOME/.cache/wallust/colors.sh" 2>/dev/null
+      read -r w h x y < <(slurp -d -w 2 -b "${background:-#000000}66" -c "${color4:-#ffffff}ff" -s "#00000000" -f '%w %h %x %y') || exit 0   # esc cancels
+      # h264 wants an even width and height
+      w=$(( w / 2 * 2 )); h=$(( h / 2 * 2 ))
+      (( w >= 2 && h >= 2 )) || exit 0
+      target=(-w region -region "${w}x${h}+${x}+${y}")
+    else
+      target=(-w "$(monitor)")
+    fi
+    mkdir -p "$rec_dir"
+    start "$rec_pid" "${target[@]}" -f 60 -k h264 -c mp4 -ac aac -a default_output \
+      -sc "$self" -o "$rec_dir/rec-$(date +%Y%m%d-%H%M%S).mp4"
+    ;;
+  replay)
+    if running "$replay_pid"; then
+      stop "$replay_pid" && notify-send -a record "replay off"
+      exit 0
+    fi
+    mkdir -p "$replay_dir"
+    start "$replay_pid" -w "$(monitor)" -f 60 -k h264 -c mp4 -ac aac -a default_output \
+      -r "$replay_secs" -replay-storage ram -sc "$self" -o "$replay_dir"
+    notify-send -a record "replay on" "last ${replay_secs}s, save with the replay key"
+    ;;
+  save)
+    if running "$replay_pid"; then
+      kill -USR1 "$(<"$replay_pid")"
+    else
+      notify-send -a record "replay is off" "turn it on first"
+    fi
+    ;;
+  click)
+    if running "$rec_pid"; then
+      stop "$rec_pid"
+    elif running "$replay_pid"; then
+      kill -USR1 "$(<"$replay_pid")"
+    fi
+    ;;
+  status)
+    if running "$rec_pid"; then
+      printf '{"text":"󰑊 rec","class":"recording","tooltip":"recording, same key stops it"}\n'
+    elif running "$replay_pid"; then
+      printf '{"text":"󰑐 replay","class":"replay","tooltip":"replay buffer on (last %ss)"}\n' "$replay_secs"
+    else
+      printf '{"text":""}\n'
+    fi
+    ;;
+  *)
+    echo "usage: record screen|region|replay|save|click|status" >&2
+    exit 1
+    ;;
+esac
