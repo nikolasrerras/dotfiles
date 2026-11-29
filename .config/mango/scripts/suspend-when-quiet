@@ -3,9 +3,15 @@
 # suspends right away if no audio is playing, otherwise waits until it stops
 # (music can keep playing for hours with the session locked; the pc suspends once it ends)
 # swayidle kills this on resume (pid file below), so coming back to the pc cancels the pending suspend
+# idle.sh must start it with "setsid -f": swayidle -w blocks until a command exits, so running
+# this directly would freeze swayidle and the resume (cancel) would never run
 
 pidfile="${XDG_RUNTIME_DIR:-/tmp}/suspend-when-quiet.pid"
 echo $$ > "$pidfile"
+
+# remove the pid file however this ends (killed on resume, or done)
+trap 'rm -f "$pidfile"' EXIT
+trap 'exit 0' TERM INT
 
 # true while any audio stream is playing (a paused player keeps its stream, but corked)
 playing() {
@@ -13,7 +19,9 @@ playing() {
 }
 
 while playing; do
-  sleep 30
+  # sleep in the background and wait for it, so a kill is handled right away
+  sleep 30 &
+  wait $!
 done
 
 rm -f "$pidfile"
