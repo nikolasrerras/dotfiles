@@ -42,10 +42,3 @@ format=<span alpha="36000">~/notify ❯ %a (%g)</span>\n<b>%s</b>\n%b
 
 [hidden]
 format=<span alpha="36000">~/notify ❯ +%h more</span>
-
-# grouped and hidden notifications in the same terminal style
-[grouped]
-format=<span alpha="36000">~/notify ❯ %a (%g)</span>\n<b>%s</b>\n%b
-
-[hidden]
-format=<span alpha="36000">~/notify ❯ +%h more</span>

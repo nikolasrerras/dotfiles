@@ -176,6 +176,7 @@ exec_once = [
   "/home/nikolas/.config/mango/scripts/focusmon DP-1",  # start with focus and pointer on the main monitor (DP-1, right)
   "wayland-pipewire-idle-inhibit",  # keep the session awake while audio plays (spotify ignored, see its config.toml)
   "udiskie",  # automount usb drives (mounted under /run/media/$USER, notifications via mako)
+  "/home/nikolas/.config/mango/scripts/theme night restore",  # bring the night light back if it was on
   "waybar -c /home/nikolas/.config/mango/waybar/config.jsonc -s /home/nikolas/.config/mango/waybar/style.css",
   "mako",
   "awww-daemon",

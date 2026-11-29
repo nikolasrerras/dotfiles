@@ -57,15 +57,17 @@ PY
 bar: music  click        media player popup
 bar: music  right        play / pause
 bar: music  scroll       next / previous track
-bar: clock  click        date with seconds
-bar: clock  right        calendar
+bar: clock  click        calendar
+bar: clock  right        date with seconds
 bar: cpu/mem/gpu click   system popup
 bar: cpu/mem/gpu right   btop
+bar: volume click        audio popup
 bar: volume scroll       volume (with osd)
 bar: volume right        mute
-bar: wifi   click        impala
-bar: power  hover        logout / suspend / restart
-bar: power  dbl-click    shutdown
+bar: volume middle       wiremix
+bar: bluetooth click     bluetooth popup
+bar: network click       impala
+bar: power  click        power popup (lock / logout / suspend / restart / shutdown)
 bar: power  right        power menu
 fish: Ctrl+R             history search (atuin)
 fish: Ctrl+T             find file (fzf)

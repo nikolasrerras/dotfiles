@@ -63,7 +63,7 @@ NIRI_SLOT="" WAYBAR_SLOT="" POPUP_SLOT="" LAUNCH_SLOT="" NOTIFY_SLOT="" OPACITY=
 if [[ $EFFECTS == on && $OPACITY == 100 ]]; then OPACITY=85 BLUR=wallpaper; fi
 [[ $BLUR == on ]] && BLUR=wallpaper
 # night light only counts as on while gammastep is running
-[[ $NIGHT != off ]] && ! pgrep -x gammastep >/dev/null && NIGHT=off
+[[ "${1:-} ${2:-}" != "night restore" && $NIGHT != off ]] && ! pgrep -x gammastep >/dev/null && NIGHT=off
 
 # ───────────── helpers ─────────────
 
