@@ -176,6 +176,7 @@ exec_once = [
   "/home/nikolas/.config/mango/scripts/focusmon DP-1",  # start with focus and pointer on the main monitor (DP-1, right)
   "wayland-pipewire-idle-inhibit",  # keep the session awake while audio plays (spotify ignored, see its config.toml)
   "udiskie",  # automount usb drives (mounted under /run/media/$USER, notifications via mako)
+  "wl-clip-persist --clipboard regular",  # keep the clipboard after the app it was copied from closes
   "/home/nikolas/.config/mango/scripts/theme night restore",  # bring the night light back if it was on
   "waybar -c /home/nikolas/.config/mango/waybar/config.jsonc -s /home/nikolas/.config/mango/waybar/style.css",
   "mako",
@@ -215,6 +216,7 @@ exec_once = [
 "SUPER+SHIFT+n" = "spawn,zeditor"
 "SUPER+s" = "spawn,steam"  # open steam (already running in the tray, so this just shows the window)
 "SUPER+e" = "spawn,/home/nikolas/.config/mango/scripts/scratchpad files"  # yazi scratchpad: show / hide on any monitor, remembers the folder
+"SUPER+CTRL+n" = "spawn,/home/nikolas/.config/mango/scripts/scratchpad notes"  # notes scratchpad: ~/Documents/notes.md in nvim, saves itself
 "SUPER+SHIFT+e" = "spawn,nautilus"
 "SUPER+XF86AudioMute" = "spawn,/home/nikolas/.config/mango/scripts/scratchpad mixer"  # super + knob press: wiremix scratchpad (knob alone still mutes)
 
@@ -230,6 +232,10 @@ exec_once = [
 "CTRL+Print" = "spawn,/home/nikolas/.config/mango/scripts/shot screen"
 "ALT+Print" = "spawn,/home/nikolas/.config/mango/scripts/shot window"
 "SHIFT+Print" = "spawn,/home/nikolas/.config/mango/scripts/shot ocr"  # select an area, its text goes to the clipboard
+"SUPER+Print" = "spawn,/home/nikolas/.config/mango/scripts/record screen"  # record the focused monitor, same key stops
+"SUPER+SHIFT+Print" = "spawn,/home/nikolas/.config/mango/scripts/record region"  # record a region (slurp), same key stops
+"SUPER+CTRL+Print" = "spawn,/home/nikolas/.config/mango/scripts/record replay"  # replay buffer (last 30s) on / off
+"SUPER+ALT+Print" = "spawn,/home/nikolas/.config/mango/scripts/record save"  # save the last 30s of the replay buffer
 
 # volume and media keys (same as niri; volume.sh is the mango copy)
 "none+XF86AudioRaiseVolume" = "spawn,/home/nikolas/.config/mango/eww/scripts/volume.sh up"
@@ -565,6 +571,13 @@ app_id = "^yazi$"
 is_named_scratchpad = 1
 width = 1400
 height = 800
+
+# notes: named scratchpad on SUPER+CTRL+n
+[[rule.window_rule]]
+app_id = "^notes$"
+is_named_scratchpad = 1
+width = 1000
+height = 650
 
 # waypaper (opened from the theme picker): floating in the middle
 [[rule.window_rule]]

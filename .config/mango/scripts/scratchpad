@@ -1,12 +1,13 @@
 #!/bin/sh
-# toggle a named scratchpad by name (spotify, dropdown, mixer, files)
+# toggle a named scratchpad by name (spotify, dropdown, mixer, files, notes)
 # if it is visible on another monitor, hide it there instead of moving it to this one
 case "$1" in
   spotify)  app=Spotify;  title=none; cmd=spotify-launcher ;;
   dropdown) app=dropdown; title=none; cmd="env NO_FASTFETCH=1 kitty --class=dropdown -o confirm_os_window_close=0" ;;
   mixer)    app=wiremix;  title=none; cmd="kitty --class=wiremix -o confirm_os_window_close=0 wiremix" ;;
   files)    app=yazi;     title=none; cmd="env YAZI_SCRATCHPAD=1 kitty --class=yazi -o confirm_os_window_close=0 yazi" ;;
-  *) echo "usage: scratchpad spotify|dropdown|mixer|files" >&2; exit 1 ;;
+  notes)    app=notes;    title=none; cmd="kitty --class=notes -o confirm_os_window_close=0 /home/nikolas/.config/mango/scripts/notes" ;;
+  *) echo "usage: scratchpad spotify|dropdown|mixer|files|notes" >&2; exit 1 ;;
 esac
 arg="toggle_named_scratchpad,$app,$title,$cmd"
 here=$(mmsg get all-monitors | jq -r "(.monitors // .)[] | select(.active) | .name")
