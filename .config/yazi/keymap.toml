@@ -1,0 +1,11 @@
+# disks: mount / unmount / eject (mount.yazi plugin)
+[[mgr.prepend_keymap]]
+on  = "M"
+run = "plugin mount"
+desc = "Disks: mount / unmount / eject"
+
+# mounted usb drives (udiskie mounts them here)
+[[mgr.prepend_keymap]]
+on  = [ "g", "m" ]
+run = "cd /run/media/nikolas"
+desc = "Go to mounted drives"
