@@ -1,0 +1,71 @@
+;; wifi / ethernet popup (scripts/popup.sh wifi), included at the end of eww.yuck
+;; top to bottom: title, ── connection ── (ip, speeds, latency, mtr), ── networks ── and scan (wifi only), ── vpn ──, buttons
+;; separators look like the audio popup's (class audio-title, cut at 42 characters)
+
+;; vpn state (scripts/vpn.sh), polled only while the popup is open (wifi_open)
+(defpoll vpn :interval "2s" :run-while wifi_open
+  :initial '{"installed":false,"state":"","on":false,"text":"","provider":"","location":""}'
+  "~/.config/mango/eww/scripts/vpn.sh")
+
+;; latency to the router (lan) and to 1.1.1.1 (net) with packet loss (scripts/ping.sh), only while the popup is open
+(defpoll latency :interval "3s" :run-while wifi_open
+  :initial '{"lan":"…","net":"…","loss":""}'
+  "~/.config/mango/eww/scripts/ping.sh")
+
+(defwidget wifi-popup []
+  (box :class "player" :orientation "v" :space-evenly false
+    ;; ~/ethernet ❯ enp6s0  or  ~/wifi ❯ network name
+    (label :class "prompt" :xalign 0
+           :text "${eth.connected ? '~/ethernet ❯ ' + eth.dev : '~/wifi ❯ ' + (!wifi.powered ? 'off' : (wifi.ssid != '' ? wifi.ssid : wifi.state))}")
+    ;; the active connection, cable or wifi: address, live speeds (scripts/eth.sh), latency (scripts/ping.sh)
+    (box :class "wifi-info" :orientation "v" :space-evenly false :visible {eth.active}
+      (label :class "key audio-title" :xalign 0 :limit-width 42 :show-truncated false
+             :text "── connection ──────────────────────────────────────────────────")
+      (row :key "ip     " :value {eth.ip})
+      (row :key "down   " :value {eth.down})
+      (row :key "up     " :value {eth.up})
+      (row :key "total  " :value "↓${eth.rx}  ↑${eth.tx}")
+      (row :key "lan    " :value {latency.lan})
+      ;; net latency, with mtr on the right for a closer look
+      (box :orientation "h" :space-evenly false
+        (box :hexpand true
+          (row :key "net    " :value "${latency.net}${latency.loss != '' ? '  ' + latency.loss + ' loss' : ''}"))
+        (button :class "btn"
+                :onclick "~/.config/mango/eww/scripts/popup.sh close; setsid -f kitty --class=com.floating.tui -o remember_window_size=no -o initial_window_width=100c -o initial_window_height=30c -o window_padding_width=0 mtr 1.1.1.1 >/dev/null 2>&1"
+                "mtr")))
+    ;; wifi only: address and the networks around
+    ;; wifi only: the networks around, then a scan button under the list (on the left)
+    (label :class "key audio-title" :xalign 0 :limit-width 42 :show-truncated false
+           :visible {wifi.powered && !eth.connected}
+           :text "── networks ──────────────────────────────────────────────────")
+    (box :orientation "v" :space-evenly false :visible {wifi.powered && !eth.connected}
+      ;; the for gets a box of its own: eww re-adds its items at the end of their box when the list changes,
+      ;; so next to the scan button they would end up below it
+      (box :orientation "v" :space-evenly false
+        (for n in {wifi.networks}
+          (button :class {n.connected ? "btn active" : "btn"}
+                  :onclick "setsid -f ~/.config/mango/eww/scripts/wifi.sh connect ${n.b64}"
+            (label :xalign 0 :limit-width 40
+                   :text "${n.icon} ${n.name}${n.secure && !n.known ? '  󰌾' : ''}"))))
+      (button :class "btn" :halign "start"
+              :onclick "setsid -f ~/.config/mango/eww/scripts/wifi.sh scan" "scan"))
+    ;; vpn: "vpn off" / "vpn on" turns it on / off; when on, provider and location below open the provider's app
+    (box :class "wifi-info" :orientation "v" :space-evenly false :visible {vpn.installed}
+      (label :class "key audio-title" :xalign 0 :limit-width 42 :show-truncated false
+             :text "── vpn ──────────────────────────────────────────────────")
+      (button :class {vpn.on ? "btn active" : "btn"} :halign "start"
+              :onclick "setsid -f ~/.config/mango/eww/scripts/vpn.sh toggle"
+        (label :xalign 0 :text {vpn.text}))
+      (button :class "btn" :halign "start" :visible {vpn.state == "connected"}
+              :onclick "~/.config/mango/eww/scripts/vpn.sh app"
+        (label :xalign 0 :text "${vpn.provider}  ${vpn.location}")))
+    ;; buttons: disconnect only on wifi (the popup scans by itself when it opens); "wifi on" / "wifi off" shows the state and toggles it
+    (box :class "controls" :orientation "h" :space-evenly false :spacing 14 :halign "center"
+      (button :class {wifi.powered ? "btn active" : "btn"}
+              :onclick "setsid -f ~/.config/mango/eww/scripts/wifi.sh power"
+              {wifi.powered ? "wifi on" : "wifi off"})
+      (button :class "btn" :visible {wifi.ssid != "" && !eth.connected}
+              :onclick "setsid -f ~/.config/mango/eww/scripts/wifi.sh disconnect" "disconnect")
+      (button :class "btn"
+              :onclick "~/.config/mango/eww/scripts/popup.sh close; setsid -f kitty --class=com.floating.tui -o remember_window_size=no -o initial_window_width=90c -o initial_window_height=30c -o window_padding_width=0 impala >/dev/null 2>&1"
+              "impala"))))

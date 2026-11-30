@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
-# eth.sh — wired connection for the eww wifi popup: interface, ip, gateway, link speed, live down/up
+# eth.sh — the active connection for the eww wifi popup: the cable if one is up, otherwise the wifi
+#   connected  true only for a cable (the popup shows the wifi parts when false)
+#   active     true when any interface is up, so the speeds show for both
+#   dev, ip, gw, link, down, up (live speed), rx, tx (total since boot)
 # Polled every second by eww, only while the wifi popup is open (wifi_open)
 
 # bytes -> short human string
@@ -11,13 +14,18 @@ human() {
   else echo "${b}B"; fi
 }
 
-# first wired interface that is up: a real device without a wireless directory
-dev=""
+# first wired interface that is up (a real device without a wireless directory), else the first wifi one
+dev=""; wired=false
 for d in /sys/class/net/*; do
-  [[ -e $d/device && ! -d $d/wireless && $(<"$d/operstate") == up ]] && { dev=${d##*/}; break; }
+  [[ -e $d/device && ! -d $d/wireless && $(<"$d/operstate") == up ]] && { dev=${d##*/}; wired=true; break; }
 done
 if [[ -z $dev ]]; then
-  echo '{"connected":false,"dev":"","ip":"","gw":"","link":"","down":"","up":"","rx":"","tx":""}'
+  for d in /sys/class/net/*; do
+    [[ -d $d/wireless && $(<"$d/operstate") == up ]] && { dev=${d##*/}; break; }
+  done
+fi
+if [[ -z $dev ]]; then
+  echo '{"connected":false,"active":false,"dev":"","ip":"","gw":"","link":"","down":"","up":"","rx":"","tx":""}'
   exit 0
 fi
 
@@ -36,4 +44,6 @@ if [[ -r $state ]]; then
 fi
 echo "$rx $tx $now" >"$state"
 
-jq -nc --arg dev "$dev" --arg ip "${ip:--}" --arg gw "${gw:--}" --arg link "$link" --arg down "$(human "$down")/s" --arg up "$(human "$up")/s" --arg rx "$(human "$rx")" --arg tx "$(human "$tx")" '{connected: true, dev: $dev, ip: $ip, gw: $gw, link: $link, down: $down, up: $up, rx: $rx, tx: $tx}'
+jq -nc --argjson wired "$wired" --arg dev "$dev" --arg ip "${ip:--}" --arg gw "${gw:--}" --arg link "$link" \
+  --arg down "$(human "$down")/s" --arg up "$(human "$up")/s" --arg rx "$(human "$rx")" --arg tx "$(human "$tx")" \
+  '{connected: $wired, active: true, dev: $dev, ip: $ip, gw: $gw, link: $link, down: $down, up: $up, rx: $rx, tx: $tx}'

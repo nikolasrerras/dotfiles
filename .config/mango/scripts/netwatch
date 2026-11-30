@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# netwatch — silent packet loss / lag detector for waybar (custom/netwatch, mango)
+# one ping a second to 1.1.1.1 from a single long-running ping; the module stays hidden while the line is clean
+# and only shows up when pings get lost or the latency goes up:
+#   󰤭 loss 3/10   at least loss_min of the last `window` pings got no answer
+#   󰔟 180 ms      average above lag_ms, or a recent spike above spike_ms
+#   󰤭 offline     ping cannot reach anything (no route / no network)
+# with the mullvad vpn on, the pings go through the vpn, so its latency counts too
+
+target="1.1.1.1"
+window=10      # pings looked at
+loss_min=2     # lost pings in the window before it shows
+lag_ms=100     # average latency that counts as lag
+spike_ms=250   # a single recent ping this slow counts as a spike
+spike_last=5   # how many of the latest pings are checked for spikes
+
+samples=()     # latency in ms per ping, "x" for a lost one
+last=""
+
+# print the waybar json only when it changes
+emit() {
+  local out
+  out=$(jq -nc --arg t "$1" --arg c "$2" --arg tt "$3" '{text: $t, class: $c, tooltip: $tt}')
+  [[ $out == "$last" ]] && return
+  last=$out
+  echo "$out"
+}
+
+# keep the latest `window` samples
+push() {
+  samples+=("$1")
+  (( ${#samples[@]} > window )) && samples=("${samples[@]:1}")
+}
+
+evaluate() {
+  local lost=0 sum=0 n=0 spike=0 i v count=${#samples[@]}
+  for v in "${samples[@]}"; do
+    if [[ $v == x ]]; then (( lost++ )); else (( sum += v, n++ )); fi
+  done
+  for (( i = count - spike_last; i < count; i++ )); do
+    (( i < 0 )) && continue
+    v=${samples[i]}
+    [[ $v != x ]] && (( v > spike )) && spike=$v
+  done
+  local avg=0
+  (( n > 0 )) && avg=$(( sum / n ))
+
+  if (( lost >= loss_min )); then
+    emit "󰤭 loss $lost/$count" "loss" "$lost of the last $count pings to $target got no answer"
+  elif (( avg > lag_ms )); then
+    emit "󰔟 $avg ms" "lag" "average $avg ms over the last $n pings to $target (lag above $lag_ms ms)"
+  elif (( spike > spike_ms )); then
+    emit "󰔟 $spike ms" "lag" "a ping to $target took $spike ms (spike above $spike_ms ms)"
+  else
+    emit "" "" ""
+  fi
+}
+
+while true; do
+  # -O reports pings with no answer, -W 1 waits at most a second for each
+  while read -r line; do
+    if [[ $line =~ time=([0-9]+) ]]; then
+      push "${BASH_REMATCH[1]}"
+      evaluate
+    elif [[ $line == "no answer yet"* ]]; then
+      push x
+      evaluate
+    fi
+  done < <(ping -n -O -i 1 -W 1 "$target" 2>/dev/null)
+  # ping ended: no network or no route; say so, then try again
+  emit "󰤭 offline" "offline" "cannot reach $target"
+  samples=()
+  sleep 5
+done

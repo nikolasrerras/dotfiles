@@ -18,7 +18,7 @@
 
 (defwidget row [key value ?cls]
   (box :orientation "h" :space-evenly false
-    (label :class "key" :xalign 0 :text key)
+    (label :class "key" :xalign 0 :text "${key} ")
     (label :class "val ${cls}" :xalign 0 :limit-width 24 :text value)))
 
 (defwidget media-player []
@@ -224,39 +224,6 @@
   "/home/nikolas/.config/mango/eww/scripts/eth.sh")
 (defvar wifi '{"powered":false,"state":"off","ssid":"","ip":"","networks":[]}')
 
-(defwidget wifi-popup []
-  (box :class "player" :orientation "v" :space-evenly false
-    (label :class "prompt" :xalign 0
-           :text "${eth.connected ? '~/ethernet ❯ ' + eth.dev : '~/wifi ❯ ' + (!wifi.powered ? 'off' : (wifi.ssid != '' ? wifi.ssid : wifi.state))}")
-    ;; wired connection, shown only when a cable is connected (scripts/eth.sh)
-    (box :class "wifi-info" :orientation "v" :space-evenly false :visible {eth.connected}
-      (label :class "key wifi-title" :xalign 0 :text "ethernet")
-      (row :key "dev    " :value {eth.dev})
-      (row :key "ip     " :value {eth.ip})
-      (row :key "gateway" :value {eth.gw})
-      (row :key "link   " :value {eth.link})
-      (row :key "down   " :value {eth.down})
-      (row :key "up     " :value {eth.up})
-      (row :key "total  " :value "↓${eth.rx}  ↑${eth.tx}"))
-    (box :class "wifi-info" :orientation "v" :space-evenly false :visible {wifi.ssid != "" && !eth.connected}
-      (row :key "ip     " :value {wifi.ip != "" ? wifi.ip : "-"}))
-    (label :class "key wifi-title" :xalign 0 :visible {wifi.powered && !eth.connected} :text "networks")
-    (box :orientation "v" :space-evenly false :visible {wifi.powered && !eth.connected}
-      (for n in {wifi.networks}
-        (button :class {n.connected ? "btn active" : "btn"}
-                :onclick "setsid -f ~/.config/mango/eww/scripts/wifi.sh connect ${n.b64}"
-          (label :xalign 0 :limit-width 40
-                 :text "${n.icon} ${n.name}${n.secure && !n.known ? '  󰌾' : ''}"))))
-    (box :class "controls" :orientation "h" :space-evenly false :spacing 14 :halign "center"
-      (button :class "btn" :visible {!eth.connected} :onclick "setsid -f ~/.config/mango/eww/scripts/wifi.sh scan" "scan")
-      (button :class {wifi.powered ? "btn" : "btn active"}
-              :onclick "setsid -f ~/.config/mango/eww/scripts/wifi.sh power"
-              {wifi.powered ? "wifi off" : "wifi on"})
-      (button :class "btn" :visible {wifi.ssid != "" && !eth.connected}
-              :onclick "setsid -f ~/.config/mango/eww/scripts/wifi.sh disconnect" "disconnect")
-      (button :class "btn"
-              :onclick "~/.config/mango/eww/scripts/popup.sh close; setsid -f kitty --class=com.floating.tui -o remember_window_size=no -o initial_window_width=90c -o initial_window_height=30c -o window_padding_width=0 impala >/dev/null 2>&1"
-              "impala"))))
 
 (defwindow wifi
   :monitor 0
@@ -311,3 +278,6 @@
   (eventbox :class "backdrop"
             :onclick "setsid -f ~/.config/mango/eww/scripts/popup.sh close"
             :onrightclick "setsid -f ~/.config/mango/eww/scripts/popup.sh close"))
+
+;; wifi / ethernet popup with speeds and vpn
+(include "./network.yuck")
