@@ -1,19 +1,24 @@
 #!/usr/bin/env bash
 # record — screen recording and instant replay with gpu-screen-recorder (mango)
 #   record screen    start / stop recording the monitor under the pointer (same pick as shot screen)
-#   record region    start / stop recording a region picked with slurp
+#   record clip      start / stop a short clip of a region (no sound, stops by itself after 30s); when it stops
+#                    it becomes a gif in ~/Videos/Clips (plays by itself in discord) and is copied to the clipboard as a file
 #   record replay    turn the replay buffer (last 30s, kept in ram) on / off
 #   record save      save the last 30s of the replay buffer
 #   record click     waybar click: stop the recording, or save the replay
 #   record status    json for the waybar module (custom/rec)
-# files go to ~/Videos/Recordings and ~/Videos/Replays; a notification shows each saved file
+# files go to ~/Videos/Recordings, ~/Videos/Replays and ~/Videos/Clips; a notification shows each saved file
 # gpu-screen-recorder runs this script itself after every save (-sc), with the file path as $1
 
 rec_dir="$HOME/Videos/Recordings"
 replay_dir="$HOME/Videos/Replays"
 replay_secs=30
+clip_dir="$HOME/Videos/Clips"
+clip_max=30
 run="${XDG_RUNTIME_DIR:-/tmp}"
+clip_raw="$run/record-clips"   # the raw clip, before it becomes a gif
 rec_pid="$run/record.pid"
+rec_kind="$run/record.kind"    # rec or clip, for the waybar text
 replay_pid="$run/record-replay.pid"
 self="$(readlink -f "$0")"
 
@@ -33,12 +38,24 @@ monitor() {
   echo "${m:-DP-1}"
 }
 
+# pick a region with slurp (for clip), the same look as shot; sets target=(-w region -region WxH+X+Y), exits on esc
+pick_region() {
+  source "$HOME/.cache/wallust/colors.sh" 2>/dev/null
+  # slurp -f prints no trailing newline, so read the result from a variable
+  geo=$(slurp -d -w 2 -b "${background:-#000000}66" -c "${color4:-#ffffff}ff" -s "#00000000" -f '%w %h %x %y') || exit 0
+  read -r w h x y <<< "$geo"
+  # h264 wants an even width and height
+  w=$(( w / 2 * 2 )); h=$(( h / 2 * 2 ))
+  (( w >= 2 && h >= 2 )) || exit 0
+  target=(-w region -region "${w}x${h}+${x}+${y}")
+}
+
 # start gpu-screen-recorder detached: start <pid file> <args...>
 # waits a moment so the process is really gpu-screen-recorder before waybar asks, and reports a failed start
 start() {
   local pidfile=$1
   shift
-  setsid gpu-screen-recorder "$@" </dev/null >"$run/record.log" 2>&1 &
+  setsid gpu-screen-recorder "$@" </dev/null >/dev/null 2>&1 &
   echo $! > "$pidfile"
   sleep 0.2
   if ! running "$pidfile"; then
@@ -58,44 +75,77 @@ stop() {
     kill -0 "$pid" 2>/dev/null || break
     sleep 0.1
   done
-  if kill -0 "$pid" 2>/dev/null; then
-    notify-send -u critical -a record "recorder still running" "pid $pid did not stop in 5s"
-    return 1
-  fi
+  kill -0 "$pid" 2>/dev/null && notify-send -u critical -a record "recorder still running" "pid $pid did not stop in 5s"
   rm -f "$1"
   bar
 }
 
 # gpu-screen-recorder calls this after a save: $1 = file path
 if [[ ${1:-} == /* && -f $1 ]]; then
-  notify-send -a record "saved" "${1/#$HOME/\~}"
+  if [[ $1 == "$clip_raw"/* ]]; then
+    setsid -f "$self" convert "$1" >/dev/null 2>&1
+  else
+    notify-send -a record "saved" "${1/#$HOME/\~}"
+  fi
   exit 0
 fi
 
 case "${1:-}" in
-  screen|region)
+  screen)
     if running "$rec_pid"; then
       stop "$rec_pid"
       exit 0
     fi
-    if [[ $1 == region ]]; then
-      # same look as shot: theme colours for the selection
-      source "$HOME/.cache/wallust/colors.sh" 2>/dev/null
-      read -r w h x y < <(slurp -d -w 2 -b "${background:-#000000}66" -c "${color4:-#ffffff}ff" -s "#00000000" -f '%w %h %x %y') || exit 0   # esc cancels
-      # h264 wants an even width and height
-      w=$(( w / 2 * 2 )); h=$(( h / 2 * 2 ))
-      (( w >= 2 && h >= 2 )) || exit 0
-      target=(-w region -region "${w}x${h}+${x}+${y}")
-    else
-      target=(-w "$(monitor)")
-    fi
+    target=(-w "$(monitor)")
     mkdir -p "$rec_dir"
+    echo rec > "$rec_kind"
     start "$rec_pid" "${target[@]}" -f 60 -k h264 -c mp4 -ac aac -a default_output \
       -sc "$self" -o "$rec_dir/rec-$(date +%Y%m%d-%H%M%S).mp4"
     ;;
+  clip)
+    if running "$rec_pid"; then
+      stop "$rec_pid"
+      exit 0
+    fi
+    pick_region
+    mkdir -p "$clip_raw"
+    echo clip > "$rec_kind"
+    start "$rec_pid" "${target[@]}" -f 30 -k h264 -c mp4 \
+      -sc "$self" -o "$clip_raw/clip-$(date +%Y%m%d-%H%M%S).mp4"
+    # stop by itself after clip_max seconds, if this same clip is still recording
+    setsid -f "$self" clip-timeout "$(<"$rec_pid")" >/dev/null 2>&1
+    ;;
+  clip-timeout)
+    sleep "$clip_max"
+    if running "$rec_pid" && [[ $(<"$rec_pid") == "${2:-}" ]]; then
+      stop "$rec_pid"
+    fi
+    ;;
+  convert)
+    # raw clip -> gif: 15 fps, at most 960 wide, its own 256-colour palette (palettegen / paletteuse) so colours stay
+    # close; only the changed parts of each frame are stored (diff_mode), which keeps ui clips small;
+    # then to the clipboard as a file. discord plays gifs by themselves, uploaded videos wait for a click
+    raw=${2:-}
+    [[ -f $raw ]] || exit 1
+    mkdir -p "$clip_dir"
+    out="$clip_dir/$(basename "${raw%.mp4}").gif"
+    if ffmpeg -hide_banner -loglevel error -y -i "$raw" -an \
+         -vf "fps=15,scale='min(960,iw)':-2:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle" \
+         -loop 0 "$out"; then
+      rm -f "$raw"
+      printf 'file://%s\n' "$out" | wl-copy -t text/uri-list
+      size=$(du -h "$out" | cut -f1)
+      # discord takes up to 10 MB without nitro
+      (( $(stat -c %s "$out") > 10 * 1024 * 1024 )) && size="$size (over discord's 10 MB)"
+      notify-send -a record "clip copied" "$size, paste it with Ctrl+V"$'\n'"${out/#$HOME/\~}"
+    else
+      notify-send -u critical -a record "clip conversion failed" "the raw clip is kept: ${raw}"
+    fi
+    ;;
   replay)
     if running "$replay_pid"; then
-      stop "$replay_pid" && notify-send -a record "replay off"
+      stop "$replay_pid"
+      notify-send -a record "replay off"
       exit 0
     fi
     mkdir -p "$replay_dir"
@@ -118,7 +168,9 @@ case "${1:-}" in
     fi
     ;;
   status)
-    if running "$rec_pid"; then
+    if running "$rec_pid" && [[ $(<"$rec_kind" 2>/dev/null) == clip ]]; then
+      printf '{"text":"󰑊 clip","class":"recording","tooltip":"clip (stops by itself after %ss), same key stops it"}\n' "$clip_max"
+    elif running "$rec_pid"; then
       printf '{"text":"󰑊 rec","class":"recording","tooltip":"recording, same key stops it"}\n'
     elif running "$replay_pid"; then
       printf '{"text":"󰑐 replay","class":"replay","tooltip":"replay buffer on (last %ss)"}\n' "$replay_secs"
@@ -127,7 +179,7 @@ case "${1:-}" in
     fi
     ;;
   *)
-    echo "usage: record screen|region|replay|save|click|status" >&2
+    echo "usage: record screen|clip|replay|save|click|status" >&2
     exit 1
     ;;
 esac

@@ -44,8 +44,10 @@ pid=""
 trap '[[ -n $pid ]] && kill "$pid" 2>/dev/null; exit 0' TERM INT HUP
 trap '[[ -n $pid ]] && kill "$pid" 2>/dev/null' EXIT
 
-# no empty line at start: the popup keeps what it showed (or the :initial in eww.yuck) until the real one comes,
-# instead of flashing "nothing playing" each time it opens
+# at start, an empty line only when there is no player at all: then playerctl stays silent and the popup
+# would keep the last song. With a player, wait for its real line, so the popup does not flash
+# "nothing playing" each time it opens
+playerctl -l --ignore-player=playerctld 2>/dev/null | grep -q . || emit "$empty"
 
 while true; do
   exec 3< <(playerctl -p playerctld --follow metadata --format "$fmt" 2>/dev/null)
