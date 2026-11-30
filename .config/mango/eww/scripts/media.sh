@@ -2,6 +2,7 @@
 # mango copy: every eww call goes to the mango eww config, not the niri one
 eww() { command eww -c "$HOME/.config/mango/eww" "$@"; }
 # Streams the current MPRIS track as JSON lines for eww (deflisten)
+# follows playerctld itself (-p playerctld), so "playerctld shift" (the ⇄ button) switches what it shows
 
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/eww/art"
 mkdir -p "$cache"
@@ -24,7 +25,7 @@ art_path() {
 empty='{"status":"Stopped","title":"","artist":"","album":"","art":"","length":0}'
 echo "$empty"
 
-playerctl --follow metadata \
+playerctl -p playerctld --follow metadata \
   --format $'{{status}}\t{{title}}\t{{artist}}\t{{album}}\t{{mpris:artUrl}}\t{{mpris:length}}' 2>/dev/null |
   while IFS=$'\t' read -r status title artist album url length; do
     if [[ -z $status && -z $title ]]; then

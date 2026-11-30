@@ -21,12 +21,15 @@
     (label :class "key" :xalign 0 :text "${key} ")
     (label :class "val ${cls}" :xalign 0 :limit-width 24 :text value)))
 
+;; number of players (playerctl -l), for the ⇄ button; polled only while the media popup is open
+(defpoll players :interval "2s" :initial "0" "playerctl -l 2>/dev/null | grep -c .")
+
 (defwidget media-player []
   (box :class "player" :orientation "v" :space-evenly false
     (box :class "header" :orientation "h" :space-evenly false
       (label :class "prompt" :xalign 0 :hexpand true
              :text "~/music ❯ ${media.status == 'Playing' ? 'playing' : (media.status == 'Paused' ? 'paused' : 'stopped')}")
-      )
+      (button :class "btn" :visible {players > 1} :onclick "playerctld shift" "⇄"))
     (box :class "top" :orientation "h" :space-evenly false :spacing 14
       (box :class "art" :width 110 :height 110
            :style {media.art != "" ? "background-image: url('${media.art}');" : ""}
