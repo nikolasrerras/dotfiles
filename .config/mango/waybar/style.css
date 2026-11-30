@@ -9,3 +9,11 @@
 /* tags with windows: same white as the clock and the values; empty ones stay dim, the active one keeps the accent */
 #workspaces button:not(.empty):not(.active),
 #workspaces button:not(.empty):not(.active) label { color: @foreground; }
+
+/* netwatch: lost pings / no network in red, lag in yellow (theme colours) */
+#custom-netwatch.loss, #custom-netwatch.offline { color: @color1; }
+#custom-netwatch.lag { color: @color3; }
+
+/* recording in red, replay buffer in the theme accent */
+#custom-rec.recording { color: @color1; }
+#custom-rec.replay { color: @accent; }
