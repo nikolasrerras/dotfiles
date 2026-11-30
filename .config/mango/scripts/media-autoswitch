@@ -1,37 +1,69 @@
 #!/usr/bin/env bash
-# media-autoswitch — when the active player (playerctld) is paused or stopped while another one is still playing,
-# make the playing one active, so media keys, the waybar music module and the eww media popup follow it
-# playerctld only switches when a player starts playing, and it has no "make X active", so this shifts until
-# the active one is playing (at most once round all the players)
+# media-autoswitch — keeps playerctld's active player on one that has something, so media keys,
+# the waybar music module and the eww media popup follow it:
+#   - the active one is paused / stopped while another plays  -> switch to the one playing
+#   - the active one is empty (stopped, e.g. a browser tab that once had media) while another is paused
+#                                                              -> switch to the paused one
+# playerctld only switches when a player starts playing or appears, and it has no "make X active",
+# so this shifts until the active one has the wanted status (at most once round all the players)
 # started once by mango (exec_once); one long-running playerctl that waits for status changes
+#   media-autoswitch shift | unshift   used by the ⇄ button of the media popup: the next / previous player,
+#                                      skipping empty ones (stopped, nothing loaded)
 
-# true when playerctld's active player is playing
-active_playing() {
-  [[ $(playerctl -p playerctld status 2>/dev/null) == Playing ]]
+# status of playerctld's active player (Playing / Paused / Stopped, empty when there is none)
+active_status() {
+  playerctl -p playerctld status 2>/dev/null
 }
 
-# true when some player (other than the playerctld proxy) is playing
-some_playing() {
-  playerctl --all-players --ignore-player=playerctld status 2>/dev/null | grep -qx Playing
+# true when some player (other than the playerctld proxy) has this status
+some_with() {
+  playerctl --all-players --ignore-player=playerctld status 2>/dev/null | grep -qx "$1"
 }
 
-switch_to_playing() {
-  local n i
+# shift until the active player has this status
+switch_to() {
+  local want=$1 n i
   n=$(playerctl -l --ignore-player=playerctld 2>/dev/null | wc -l)
   for (( i = 0; i < n; i++ )); do
-    active_playing && return
+    [[ $(active_status) == "$want" ]] && return
     playerctld shift
     sleep 0.1
   done
 }
 
+# ⇄: shift (or unshift) at least once, then on past players that have nothing
+step() {
+  local dir=$1 n i a
+  n=$(playerctl -l --ignore-player=playerctld 2>/dev/null | wc -l)
+  for (( i = 0; i < n; i++ )); do
+    playerctld "$dir"
+    sleep 0.1
+    a=$(active_status)
+    [[ $a == Playing || $a == Paused ]] && return
+  done
+}
+
+check() {
+  local a
+  a=$(active_status)
+  [[ $a == Playing ]] && return
+  if some_with Playing; then
+    switch_to Playing
+  elif [[ $a != Paused ]] && some_with Paused; then
+    switch_to Paused
+  fi
+}
+
+case "${1:-}" in
+  shift|unshift) step "$1"; exit 0 ;;
+esac
+
 while true; do
+  check   # also on start, and after playerctl restarts
   playerctl --all-players --ignore-player=playerctld --follow status --format '{{status}}' 2>/dev/null |
-    while read -r status; do
-      [[ $status == Paused || $status == Stopped ]] || continue
+    while read -r _; do
       sleep 0.2   # let playerctld settle on the change first
-      active_playing && continue
-      some_playing && switch_to_playing
+      check
     done
   # playerctl ended (no session bus yet, or it crashed): try again
   sleep 2

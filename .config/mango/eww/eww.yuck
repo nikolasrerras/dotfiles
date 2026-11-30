@@ -23,14 +23,14 @@
     (label :class "val ${cls}" :xalign 0 :limit-width 24 :text value)))
 
 ;; number of players (playerctl -l), for the ⇄ button; polled only while the media popup is open
-(defpoll players :interval "2s" :run-while media_open :initial "0" "playerctl -l 2>/dev/null | wc -l")
+(defpoll players :interval "2s" :run-while media_open :initial "0" "playerctl -a -i playerctld status 2>/dev/null | grep -c -x -e Playing -e Paused || true")
 
 (defwidget media-player []
   (box :class "player" :orientation "v" :space-evenly false
     (box :class "header" :orientation "h" :space-evenly false
       (label :class "prompt" :xalign 0 :hexpand true
              :text "~/music ❯ ${media.status == 'Playing' ? 'playing' : (media.status == 'Paused' ? 'paused' : 'stopped')}")
-      (button :class "btn" :visible {players > 1} :onclick "playerctld shift" :onrightclick "playerctld unshift" "⇄"))
+      (button :class "btn" :visible {players > 1} :onclick "~/.config/mango/scripts/media-autoswitch shift" :onrightclick "~/.config/mango/scripts/media-autoswitch unshift" "⇄"))
     (box :class "top" :orientation "h" :space-evenly false :spacing 14
       (box :class "art" :width 110 :height 110
            :style {media.art != "" ? "background-image: url('${media.art}');" : ""}
@@ -39,7 +39,7 @@
         (row :key "title  " :value {media.title != "" ? media.title : "nothing playing"} :cls "title")
         (row :key "artist " :value {media.artist != "" ? media.artist : "-"} :cls "artist")
         (row :key "album  " :value {media.album != "" ? media.album : "-"} :cls "album")))
-    (box :class "bar" :orientation "h" :space-evenly false :spacing 8 :halign "center"
+    (box :class "bar" :orientation "h" :space-evenly false :spacing 8 :halign "center" :visible {media.length > 0 && media.length < 864000}
       (label :text {progress.pos})
       (box :orientation "h" :space-evenly false
         (for i in "[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29]"

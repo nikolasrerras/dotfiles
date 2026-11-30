@@ -44,17 +44,22 @@ pid=""
 trap '[[ -n $pid ]] && kill "$pid" 2>/dev/null; exit 0' TERM INT HUP
 trap '[[ -n $pid ]] && kill "$pid" 2>/dev/null' EXIT
 
-emit "$empty"
+# no empty line at start: the popup keeps what it showed (or the :initial in eww.yuck) until the real one comes,
+# instead of flashing "nothing playing" each time it opens
 
 while true; do
   exec 3< <(playerctl -p playerctld --follow metadata --format "$fmt" 2>/dev/null)
   pid=$!
+  first=1
   while IFS="$sep" read -r status title artist album url length <&3; do
     # fast ⇄ clicks send a burst of changes: keep only the newest one that arrives within 0.15s,
-    # so the popup redraws once instead of flickering through every player
-    while IFS="$sep" read -r -t 0.15 s2 t2 a2 al2 u2 l2 <&3; do
-      status=$s2 title=$t2 artist=$a2 album=$al2 url=$u2 length=$l2
-    done
+    # so the popup redraws once instead of flickering through every player (the first line goes out at once)
+    if (( ! first )); then
+      while IFS="$sep" read -r -t 0.15 s2 t2 a2 al2 u2 l2 <&3; do
+        status=$s2 title=$t2 artist=$a2 album=$al2 url=$u2 length=$l2
+      done
+    fi
+    first=0
     if [[ -z $status && -z $title ]]; then
       emit "$empty"
       continue
