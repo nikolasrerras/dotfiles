@@ -210,8 +210,8 @@ exec_once = [
 "SUPER+Return" = "spawn,kitty"
 
 # apps (same keys as niri)
-"SUPER+b" = "spawn,zen-browser"
-"SUPER+SHIFT+b" = "spawn,zen-browser -P private"  # separate always-private profile that never shows media in waybar
+"SUPER+b" = "spawn,brave-origin"
+"SUPER+SHIFT+b" = "spawn,/home/nikolas/.config/mango/scripts/brave-private"  # separate always-private profile that never shows media in waybar
 "SUPER+d" = "spawn,discord"
 "SUPER+m" = "spawn,/home/nikolas/.config/mango/scripts/scratchpad spotify"  # spotify scratchpad: show / hide on any monitor, start it if needed
 "SUPER+n" = "spawn,kitty nvim"

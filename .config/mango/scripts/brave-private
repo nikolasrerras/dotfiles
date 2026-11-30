@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# brave-private — always-private brave window that never shows its media in waybar / the eww media popup
+# a separate profile runs as its own browser process, so these flags apply only to it:
+#   --incognito        nothing from the session is kept
+#   --disable-features no media keys and no MPRIS player, so playerctl / waybar / media popup never see it
+# (a script because mango splits spawn commands on commas, and the feature list has commas)
+
+exec brave-origin \
+  --user-data-dir="$HOME/.config/BraveSoftware/Brave-Origin-Private" \
+  --incognito \
+  --disable-features=HardwareMediaKeyHandling,MediaSessionService \
+  "$@"
