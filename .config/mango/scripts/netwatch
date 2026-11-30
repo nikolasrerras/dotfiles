@@ -1,20 +1,27 @@
 #!/usr/bin/env bash
 # netwatch — silent packet loss / lag detector for waybar (custom/netwatch, mango)
-# one ping a second to 1.1.1.1 from a single long-running ping; the module stays hidden while the line is clean
-# and only shows up when pings get lost or the latency goes up:
-#   󰤭 loss 3/10   at least loss_min of the last `window` pings got no answer
-#   󰔟 180 ms      average above lag_ms, or a recent spike above spike_ms
-#   󰤭 offline     every ping in the window lost, or ping cannot start (no route / no network)
-# with the mullvad vpn on, the pings go through the vpn, so its latency counts too
+# one ping a second to 1.1.1.1 from a single long-running ping; the module stays hidden while the line is clean.
+# "normal" latency is learned from the connection itself (the best ping of the last 30s), so a far vpn server
+# with a steady 130 ms stays hidden, while a bad line still shows, in this order:
+#   󰤭 offline        every ping in the window lost, or ping cannot start (no route / no network)
+#   󰤭 loss 3/10      at least loss_min of the last `window` pings got no answer
+#   󰔟 slow 230 ms    even the best ping of the last 30s is above slow_ms (everything is slow, for good)
+#   󰔟 jitter 70 ms   latency jumps around: average change between pings above jitter_ms
+#   󰔟 180 ms         average above normal + lag_extra, or a recent spike above normal + spike_extra
+# with the mullvad vpn on, the pings go through the vpn
 
 target="1.1.1.1"
-window=10      # pings looked at
-loss_min=2     # lost pings in the window before it shows
-lag_ms=100     # average latency that counts as lag
-spike_ms=250   # a single recent ping this slow counts as a spike
-spike_last=5   # how many of the latest pings are checked for spikes
+window=10        # pings looked at for loss, average, jitter
+base_window=30   # pings looked at for "normal" (their best): about 30s to learn a new vpn server or network
+loss_min=2       # lost pings in the window before it shows
+lag_extra=80     # average this far above normal counts as lag
+spike_extra=200  # one recent ping this far above normal counts as a spike
+spike_last=5     # how many of the latest pings are checked for spikes
+slow_ms=200      # normal itself above this: the whole line is slow
+jitter_ms=50     # average change between consecutive pings above this: jitter
 
-samples=()     # latency in ms per ping, "x" for a lost one
+samples=()       # latency in ms per ping, "x" for a lost one (last `window`)
+history=()       # latency of answered pings (last `base_window`), for normal
 last=""
 
 # print the waybar json only when it changes (compared before jq, so a clean line costs no forks)
@@ -25,34 +32,54 @@ emit() {
   jq -nc --arg t "$1" --arg c "$2" --arg tt "$3" '{text: $t, class: $c, tooltip: $tt}'
 }
 
-# keep the latest `window` samples
 push() {
   samples+=("$1")
   (( ${#samples[@]} > window )) && samples=("${samples[@]:1}")
+  if [[ $1 != x ]]; then
+    history+=("$1")
+    (( ${#history[@]} > base_window )) && history=("${history[@]:1}")
+  fi
 }
 
 evaluate() {
-  local lost=0 sum=0 n=0 spike=0 i v count=${#samples[@]}
+  local lost=0 sum=0 n=0 spike=0 jsum=0 jn=0 prev="" i v count=${#samples[@]}
   for v in "${samples[@]}"; do
-    if [[ $v == x ]]; then (( lost++ )); else (( sum += v, n++ )); fi
+    if [[ $v == x ]]; then
+      (( lost++ )); prev=""
+    else
+      (( sum += v, n++ ))
+      if [[ -n $prev ]]; then
+        (( jsum += v > prev ? v - prev : prev - v, jn++ ))
+      fi
+      prev=$v
+    fi
   done
   for (( i = count - spike_last; i < count; i++ )); do
     (( i < 0 )) && continue
     v=${samples[i]}
     [[ $v != x ]] && (( v > spike )) && spike=$v
   done
-  local avg=0
+  # normal = the best answered ping of the last minute
+  local base=0
+  for v in "${history[@]}"; do
+    (( base == 0 || v < base )) && base=$v
+  done
+  local avg=0 jitter=0
   (( n > 0 )) && avg=$(( sum / n ))
+  (( jn > 0 )) && jitter=$(( jsum / jn ))
 
-  # every ping lost: the link is gone (ping keeps running when the interface drops, so this is the usual offline)
   if (( lost == count && count >= window )); then
     emit "󰤭 offline" "offline" "no answer from $target to the last $count pings"
   elif (( lost >= loss_min )); then
     emit "󰤭 loss $lost/$count" "loss" "$lost of the last $count pings to $target got no answer"
-  elif (( avg > lag_ms )); then
-    emit "󰔟 $avg ms" "lag" "average $avg ms over the last $n pings to $target (lag above $lag_ms ms)"
-  elif (( spike > spike_ms )); then
-    emit "󰔟 $spike ms" "lag" "a ping to $target took $spike ms (spike above $spike_ms ms)"
+  elif (( ${#history[@]} >= window && base > slow_ms )); then
+    emit "󰔟 slow $base ms" "lag" "even the best ping to $target in the last 30s took $base ms"
+  elif (( jn >= window / 2 && jitter > jitter_ms )); then
+    emit "󰔟 jitter $jitter ms" "lag" "latency to $target jumps by $jitter ms between pings on average (normal is $base ms)"
+  elif (( base > 0 && avg > base + lag_extra )); then
+    emit "󰔟 $avg ms" "lag" "average $avg ms over the last $n pings to $target, normal is $base ms"
+  elif (( base > 0 && spike > base + spike_extra )); then
+    emit "󰔟 $spike ms" "lag" "a ping to $target took $spike ms, normal is $base ms"
   else
     emit "" "" ""
   fi
@@ -81,5 +108,6 @@ while true; do
   # ping ended: no network or no route at start; say so, then try again
   emit "󰤭 offline" "offline" "cannot reach $target"
   samples=()
+  history=()
   sleep 5
 done
