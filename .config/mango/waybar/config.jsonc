@@ -133,6 +133,7 @@
   },
   "custom/netwatch": {
     "exec": "/home/nikolas/.config/mango/scripts/netwatch",
+    "on-click": "/home/nikolas/.config/mango/eww/scripts/popup.sh wifi",
     "return-type": "json",
     "restart-interval": 10
   },

@@ -33,7 +33,6 @@
         (button :class "btn"
                 :onclick "~/.config/mango/eww/scripts/popup.sh close; setsid -f kitty --class=com.floating.tui -o remember_window_size=no -o initial_window_width=100c -o initial_window_height=30c -o window_padding_width=0 mtr 1.1.1.1 >/dev/null 2>&1"
                 "mtr")))
-    ;; wifi only: address and the networks around
     ;; wifi only: the networks around, then a scan button under the list (on the left)
     (label :class "key audio-title" :xalign 0 :limit-width 42 :show-truncated false
            :visible {wifi.powered && !eth.connected}

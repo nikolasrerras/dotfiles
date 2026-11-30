@@ -30,12 +30,12 @@ if [[ -z $dev ]]; then
 fi
 
 ip=$(ip -4 -o addr show "$dev" 2>/dev/null | awk '{print $4}' | head -n1)
-gw=$(ip route show default dev "$dev" 2>/dev/null | awk '{print $3; exit}')
+gw=$(ip route show default dev "$dev" 2>/dev/null | awk '$2 == "via" {print $3; exit}')
 link="$(cat "/sys/class/net/$dev/speed" 2>/dev/null) Mb/s"
 rx=$(<"/sys/class/net/$dev/statistics/rx_bytes"); tx=$(<"/sys/class/net/$dev/statistics/tx_bytes"); now=$(date +%s%N)
 
 # speed = bytes since the previous poll / time since the previous poll
-state="/tmp/eww-eth-$dev"; down=0; up=0
+state="${XDG_RUNTIME_DIR:-/tmp}/eww-eth-$dev"; down=0; up=0
 if [[ -r $state ]]; then
   read -r prx ptx pnow <"$state"
   ms=$(( (now - pnow) / 1000000 ))

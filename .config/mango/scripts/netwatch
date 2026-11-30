@@ -4,7 +4,7 @@
 # and only shows up when pings get lost or the latency goes up:
 #   󰤭 loss 3/10   at least loss_min of the last `window` pings got no answer
 #   󰔟 180 ms      average above lag_ms, or a recent spike above spike_ms
-#   󰤭 offline     ping cannot reach anything (no route / no network)
+#   󰤭 offline     every ping in the window lost, or ping cannot start (no route / no network)
 # with the mullvad vpn on, the pings go through the vpn, so its latency counts too
 
 target="1.1.1.1"
@@ -17,13 +17,12 @@ spike_last=5   # how many of the latest pings are checked for spikes
 samples=()     # latency in ms per ping, "x" for a lost one
 last=""
 
-# print the waybar json only when it changes
+# print the waybar json only when it changes (compared before jq, so a clean line costs no forks)
 emit() {
-  local out
-  out=$(jq -nc --arg t "$1" --arg c "$2" --arg tt "$3" '{text: $t, class: $c, tooltip: $tt}')
-  [[ $out == "$last" ]] && return
-  last=$out
-  echo "$out"
+  local key="$1|$2|$3"
+  [[ $key == "$last" ]] && return
+  last=$key
+  jq -nc --arg t "$1" --arg c "$2" --arg tt "$3" '{text: $t, class: $c, tooltip: $tt}'
 }
 
 # keep the latest `window` samples
@@ -45,7 +44,10 @@ evaluate() {
   local avg=0
   (( n > 0 )) && avg=$(( sum / n ))
 
-  if (( lost >= loss_min )); then
+  # every ping lost: the link is gone (ping keeps running when the interface drops, so this is the usual offline)
+  if (( lost == count && count >= window )); then
+    emit "󰤭 offline" "offline" "no answer from $target to the last $count pings"
+  elif (( lost >= loss_min )); then
     emit "󰤭 loss $lost/$count" "loss" "$lost of the last $count pings to $target got no answer"
   elif (( avg > lag_ms )); then
     emit "󰔟 $avg ms" "lag" "average $avg ms over the last $n pings to $target (lag above $lag_ms ms)"
@@ -56,9 +58,16 @@ evaluate() {
   fi
 }
 
+# stop the running ping too when waybar stops or restarts this script
+ping_pid=""
+trap '[[ -n $ping_pid ]] && kill "$ping_pid" 2>/dev/null; exit 0' TERM INT HUP
+trap '[[ -n $ping_pid ]] && kill "$ping_pid" 2>/dev/null' EXIT
+
 while true; do
-  # -O reports pings with no answer, -W 1 waits at most a second for each
-  while read -r line; do
+  # -O reports pings with no answer, -W 1 waits at most a second for each; LC_ALL=C keeps its messages in english
+  exec 3< <(LC_ALL=C ping -n -O -i 1 -W 1 "$target" 2>/dev/null)
+  ping_pid=$!
+  while read -r line <&3; do
     if [[ $line =~ time=([0-9]+) ]]; then
       push "${BASH_REMATCH[1]}"
       evaluate
@@ -66,8 +75,10 @@ while true; do
       push x
       evaluate
     fi
-  done < <(ping -n -O -i 1 -W 1 "$target" 2>/dev/null)
-  # ping ended: no network or no route; say so, then try again
+  done
+  exec 3<&-
+  ping_pid=""
+  # ping ended: no network or no route at start; say so, then try again
   emit "󰤭 offline" "offline" "cannot reach $target"
   samples=()
   sleep 5
