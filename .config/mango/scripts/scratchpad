@@ -2,7 +2,7 @@
 # toggle a named scratchpad by name (spotify, dropdown, mixer, files, notes)
 # if it is visible on another monitor, hide it there instead of moving it to this one
 case "$1" in
-  spotify)  app=Spotify;  title=none; cmd=spotify-launcher ;;
+  spotify)  app=spotify;  title=none; cmd=spotify-launcher ;;
   dropdown) app=dropdown; title=none; cmd="env NO_FASTFETCH=1 kitty --class=dropdown -o confirm_os_window_close=0" ;;
   mixer)    app=wiremix;  title=none; cmd="kitty --class=wiremix -o confirm_os_window_close=0 wiremix" ;;
   files)    app=yazi;     title=none; cmd="env YAZI_SCRATCHPAD=1 kitty --class=yazi -o confirm_os_window_close=0 yazi" ;;

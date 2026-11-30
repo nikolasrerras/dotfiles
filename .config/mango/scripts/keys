@@ -1,30 +1,47 @@
 #!/usr/bin/env bash
 unset FZF_DEFAULT_OPTS  # these pickers set their own fzf options
-# keys — searchable list of the mango key bindings (fzf in a floating kitty)
+# keys — searchable list of every key and click of the setup (fzf in a floating kitty)
 # mango version of ~/.local/bin/keys: reads ~/.config/mango/config.toml instead of the niri config
 #
 #   keys       open the list in a floating kitty window
 #   keys tui   show it in the current terminal
 #   keys list  print the list
+#
+# sections (type one to filter): mango, bar, popup, yazi, kitty, nvim, imv, zathura, mpv, fish, theme
+#   read from the config files, so they follow every change:
+#     mango  ~/.config/mango/config.toml binds, described by their inline comment, or in words from
+#            the action when there is none (notes such as niri equivalents are left out)
+#     yazi   ~/.config/yazi/keymap.toml (own keys, by their desc), plus the yazi defaults below
+#     kitty  map lines of ~/.config/kitty/kitty.conf, plus the kitty defaults below they do not replace
+#   written here by hand: bar, popup, nvim, imv, zathura, mpv, fish, theme, and the yazi / kitty defaults
 
 SELF="$(realpath "$0")"
-CFG="$HOME/.config/mango/config.toml"
 
 list() {
-  python3 - "$CFG" <<'PY'
-import os, sys, tomllib
+  python3 - <<'PY'
+import os, re, tomllib
 
-with open(sys.argv[1], "rb") as f:
-    cfg = tomllib.load(f)
+HOME = os.path.expanduser("~")
+MANGO = f"{HOME}/.config/mango/config.toml"
+YAZI = f"{HOME}/.config/yazi/keymap.toml"
+KITTY = f"{HOME}/.config/kitty/kitty.conf"
 
+rows = []  # (section, key, description)
+
+# ── mango binds ──────────────────────────────────────────────────────────────
 MODS = {"super": "Mod", "ctrl": "Ctrl", "alt": "Alt", "shift": "Shift", "none": ""}
 ORDER = ["Mod", "Ctrl", "Alt", "Shift"]
+# xkb key names as they are printed on the key
+KEYNAMES = {"bracketleft": "[", "bracketright": "]", "semicolon": ";", "slash": "/", "backslash": "\\",
+            "comma": ",", "period": ".", "minus": "-", "equal": "=", "grave": "`", "apostrophe": "'",
+            "space": "Space", "Return": "Enter", "Escape": "Esc", "Page_Up": "PgUp", "Page_Down": "PgDn"}
 
-def pretty_key(combo, kind):
+def pretty_mango(combo, kind):
     parts = combo.split("+")
     mods = [MODS.get(p.lower(), p) for p in parts[:-1]]
     mods = sorted((m for m in mods if m), key=lambda m: ORDER.index(m) if m in ORDER else 99)
     key = parts[-1]
+    key = KEYNAMES.get(key, key.replace("XF86Audio", "media ").replace("XF86", ""))
     if len(key) == 1:
         key = key.upper()
     if kind == "mousebind":
@@ -33,61 +50,453 @@ def pretty_key(combo, kind):
         key = "wheel " + key.lower()
     return "+".join(mods + [key])
 
+# what mango's own actions do, in words (the names alone say little: toggleglobal, togglejump…)
+ACTIONS = {
+    "killclient": "close the window",
+    "smartkillclient": "close the window (on several tags: take it off this one)",
+    "quit": "quit mango",
+    "reload_config": "reload the config",
+    "toggleoverview": "overview of all windows (pick one to go there)",
+    "togglejump": "overview in jump mode: pick a window to jump to it",
+    "toggleglobal": "pin the window to every tag (again: unpin)",
+    "togglefloating": "float / tile the window",
+    "toggle_all_floating": "float / tile every window here",
+    "togglemaximizescreen": "maximize the window (bar and border stay)",
+    "togglefullscreen": "fullscreen",
+    "togglefakefullscreen": "fake fullscreen: the app thinks it is fullscreen, the window keeps its size",
+    "toggleoverlay": "keep the window above the others",
+    "centerwin": "center the floating window",
+    "minimized": "minimize the window",
+    "restore_minimized": "bring back a minimized window",
+    "toggle_scratchpad": "show / hide the minimized windows",
+    "switch_proportion_preset": "next column width (1/3, 1/2, 2/3)",
+    "switch_layout": "next layout",
+    "togglegaps": "gaps on / off",
+    "dwindle_toggle_split_direction": "dwindle layout: flip the split direction",
+    "zoom": "swap the window with the master",
+    "focuslast": "focus the previous window",
+    "toggle_render_border": "borders on / off",
+}
+WHERE = {"left": "on the left", "right": "on the right", "up": "above", "down": "below",
+         "next": "next", "prev": "previous"}
+
+# spawn commands: (program, first argument) or program alone → what it does
+SPAWN = {
+    ("shot", "region"): "screenshot of a region",
+    ("shot", "screen"): "screenshot of the monitor",
+    ("shot", "window"): "screenshot of the window",
+    ("shot", "ocr"): "copy the text of a region (ocr)",
+    ("record", "clip"): "clip of a region → gif, copied as a file (again: stop)",
+    ("record", "screen"): "record the monitor with sound (again: stop)",
+    ("record", "replay"): "replay on / off (keeps the last seconds in ram)",
+    ("record", "save"): "save the replay",
+    ("scratchpad", "dropdown"): "dropdown terminal",
+    ("scratchpad", "files"): "yazi (scratchpad, remembers the folder)",
+    ("scratchpad", "notes"): "notes (scratchpad, ~/Documents/notes.md)",
+    ("scratchpad", "mixer"): "audio mixer (scratchpad)",
+    ("volume.sh", "up"): "volume up",
+    ("volume.sh", "down"): "volume down",
+    ("volume.sh", "mute"): "mute",
+    ("swayosd-client", "--input-volume"): "mute the mic",
+    ("playerctl", "play-pause"): "play / pause",
+    ("playerctl", "stop"): "stop the music",
+    ("playerctl", "previous"): "previous track",
+    ("playerctl", "next"): "next track",
+    "nvim": "nvim",
+    "yazi": "yazi",
+    "btop": "btop",
+    "wiremix": "audio mixer",
+    "bluetui": "bluetooth (bluetui)",
+    "impala": "wifi (impala)",
+    "fuzzel": "app launcher",
+    "kitty": "terminal",
+    "brave-origin": "browser",
+    "brave-private": "private browser window (own profile, no media in the bar)",
+    "zen-browser": "browser",
+    "discord": "discord",
+    "spotify": "spotify",
+    "zeditor": "zed",
+    "steam": "steam",
+    "nautilus": "file manager (nautilus)",
+    "powermenu": "power menu",
+    "clipboard": "clipboard history",
+    "keys": "this list",
+    "theme": "theme picker",
+    "layout-menu": "layout menu",
+    "dropdown": "dropdown terminal",
+}
+
+def spawn_words(cmd):
+    words = cmd.split()
+    if not words:
+        return ""
+    if os.path.basename(words[0]) == "kitty":  # describe the program kitty runs, not kitty
+        rest, skip = [], False
+        for w in words[1:]:
+            if skip:
+                skip = False
+            elif w in ("-o", "--override", "-c", "--config", "--class", "--title", "-T", "-d", "--directory"):
+                skip = True
+            elif not w.startswith("-"):
+                rest.append(w)
+        if rest:
+            words = rest
+    prog = os.path.basename(words[0])
+    first = words[1] if len(words) > 1 else ""
+    if prog == "scroll-wheel" and len(words) > 2:  # scroll-wheel focus|move up|down
+        if first == "focus":
+            return "focus the " + ("previous" if words[2] == "up" else "next") + " window"
+        return "move the window one step " + ("back" if words[2] == "up" else "forward")
+    hit = SPAWN.get((prog, first)) or SPAWN.get(prog)
+    if hit:
+        return hit
+    return "run: " + " ".join([prog] + [w for w in words[1:] if not w.startswith("-") and "=" not in w])
+
 def describe(action):
     name, _, args = action.partition(",")
     if name in ("spawn", "spawn_shell"):
-        words = args.split()
-        if not words:
-            return action
-        return "run: " + " ".join([os.path.basename(words[0])] + [w for w in words[1:] if not w.startswith("-") and "=" not in w])
-    args = args.strip(",")
-    return name.replace("_", " ") + (f" {args}" if args else "")
+        return spawn_words(args)
+    if name in ACTIONS:
+        return ACTIONS[name]
+    a = [x.strip() for x in args.split(",") if x.strip()]
+    a0 = a[0] if a else ""
+    where = WHERE.get(a0.lower(), a0)
+    sign = "-" if a0.startswith("-") else "+"
+    if name == "focusdir":
+        return f"focus the window {where}"
+    if name == "focus_window_or_workspace":
+        return f"focus the window {where} (or the tag that way)"
+    if name == "focusstack":
+        return f"focus the {where} window"
+    if name == "move_client":
+        return f"move the window {a0}"
+    if name == "exchange_client":
+        return f"swap the window with the one {where}"
+    if name == "scroller_stack":
+        return f"put the window into / out of the column {where}"
+    if name == "set_proportion":
+        try:
+            p = float(a0)
+        except ValueError:
+            return f"column width {a0}"
+        return "column at full width" if p >= 1 else f"column at {round(p * 100)}% width"
+    if name in ("viewtoleft", "viewtoright"):
+        return "previous tag" if name.endswith("left") else "next tag"
+    if name in ("viewtoleft_have_client", "viewtoright_have_client"):
+        return ("previous" if "left" in name else "next") + " tag with windows"
+    if name in ("tagtoleft", "tagtoright"):
+        return "move the window to the " + ("previous" if name.endswith("left") else "next") + " tag"
+    if name == "view":
+        return f"go to tag {a0}"
+    if name == "tag":
+        return f"move the window to tag {a0} and go there"
+    if name == "tagsilent":
+        return f"send the window to tag {a0} (stay here)"
+    if name == "focusmon":
+        return f"focus the monitor {where}"
+    if name == "tagmon":
+        return f"move the window to the monitor {where}"
+    if name == "incgaps":
+        return "smaller gaps" if sign == "-" else "bigger gaps"
+    if name in ("movewin", "resizewin") and len(a) >= 2:
+        x, y = a[0], a[1]
+        if name == "movewin":
+            way = ("left" if x.startswith("-") else "right") if x.strip("+-0") else ("up" if y.startswith("-") else "down")
+            return f"move the floating window {way}"
+        way = ("narrower" if x.startswith("-") else "wider") if x.strip("+-0") else ("shorter" if y.startswith("-") else "taller")
+        return f"floating window {way}"
+    if name == "smartmovewin":
+        return f"move the floating window {a0}"
+    if name == "smartresizewin":
+        return f"resize the floating window ({a0})"
+    if name == "moveresize":
+        return "resize the window" if "resize" in a0 else "move the window"
+    if name == "setlayout":
+        return f"layout: {a0}"
+    if name == "incnmaster":
+        return "one less master window" if sign == "-" else "one more master window"
+    if name == "setmfact":
+        return "smaller master area" if sign == "-" else "bigger master area"
+    if name == "toggle_named_scratchpad":
+        return f"show / hide {a0} (scratchpad)"
+    if name == "setkeymode":
+        return f"key mode: {a0}"
+    return name.replace("_", " ") + (f" {' '.join(a)}" if a else "")
 
-rows = []
+# inline comments ("KEY" = "action"  # comment) describe a bind better than its action; tomllib drops them
+comments = {}
+line_re = re.compile(r'^"([^"]+)"\s*=\s*"(?:[^"\\]|\\.)*"\s*#\s*(.+)$')
+with open(MANGO, encoding="utf-8") as f:
+    for line in f:
+        m = line_re.match(line.strip())
+        if m:
+            comments.setdefault(m.group(1), m.group(2).strip())
+
+# parts of a comment that are notes for me (niri equivalents, history, which copy), not what the key does
+NOTE = re.compile(r"\bniri\b|^(mango (copy|version)|same (keys? )?as\b|was\b|closest\b)", re.I)
+
+def clean(comment):
+    comment = re.sub(r"\s*\(([^()]*)\)", lambda m: "" if NOTE.search(m.group(1).strip()) else m.group(0), comment)
+    parts = [p.strip() for p in comment.split(";")]
+    return "; ".join(p for p in parts if p and not NOTE.search(p))
+
+with open(MANGO, "rb") as f:
+    cfg = tomllib.load(f)
 for kind in ("bind", "mousebind", "axisbind"):
     for combo, action in cfg.get(kind, {}).get("default", {}).items():
-        rows.append((pretty_key(combo, kind), describe(action)))
+        rows.append(("mango", pretty_mango(combo, kind), clean(comments.get(combo, "")) or describe(action)))
 
-w = max(len(k) for k, _ in rows) + 3
-for k, d in rows:
-    print(f"{k:<{w}}{d}")
+# ── bar (waybar) ─────────────────────────────────────────────────────────────
+rows += [("bar", k, d) for k, d in [
+    ("music click", "media popup"),
+    ("music right", "play / pause"),
+    ("music scroll", "up previous / down next track"),
+    ("clock click", "calendar popup"),
+    ("clock right", "date with seconds"),
+    ("cpu/mem/gpu click", "system popup"),
+    ("cpu/mem/gpu right", "btop"),
+    ("volume click", "audio popup"),
+    ("volume scroll", "volume (with osd)"),
+    ("volume right", "mute"),
+    ("volume middle", "mixer scratchpad"),
+    ("bluetooth click", "bluetooth popup"),
+    ("bluetooth middle", "bluetui"),
+    ("network click", "network popup (wifi / eth, speeds, latency, vpn)"),
+    ("network middle", "impala"),
+    ("rec / clip click", "stop the recording, or save the replay (shows while recording or replay is on)"),
+    ("netwatch click", "network popup (shows only on packet loss, jitter, lag or a slow line; hover: why)"),
+    ("mic / screen icon", "something uses the mic or shares the screen (privacy)"),
+    ("power click", "power popup"),
+    ("power right", "power menu"),
+    ("tray ‹", "open / close the tray"),
+]]
+
+# ── popups (eww) ─────────────────────────────────────────────────────────────
+rows += [("popup", k, d) for k, d in [
+    ("any: click outside", "close the popup (or click its bar module again)"),
+    ("media ⇄ click", "next player (spotify / browser), empty ones skipped"),
+    ("media ⇄ right", "previous player"),
+    ("media bar click", "jump to that point of the track"),
+    ("media buttons", "shuffle · previous · play / pause · next · loop"),
+    ("network vpn off/on", "connect / disconnect the vpn"),
+    ("network provider row", "opens the vpn app (mullvad)"),
+    ("network mtr", "route test to 1.1.1.1 in a floating terminal (q quits)"),
+    ("network scan", "look for wifi networks (it also scans when it opens)"),
+    ("network a network", "connect (a new one with a password opens impala)"),
+    ("network wifi on/off", "shows the wifi state, click turns it on / off"),
+    ("network disconnect", "leave the wifi network"),
+    ("audio mixer", "mixer scratchpad"),
+    ("calendar < today >", "previous month · this month · next month"),
+    ("power lock / suspend", "at once"),
+    ("power logout/reboot/off", "click twice: logout, restart, shutdown (the first click asks)"),
+]]
+
+# ── yazi ─────────────────────────────────────────────────────────────────────
+def pretty_yazi(on):
+    keys = on if isinstance(on, list) else [on]
+    return " ".join(k.replace("<Space>", "Space").replace("<Enter>", "Enter") for k in keys)
+
+own = set()
+try:
+    with open(YAZI, "rb") as f:
+        ycfg = tomllib.load(f)
+    for section in ("mgr", "manager"):
+        for k in ycfg.get(section, {}).get("prepend_keymap", []):
+            key = pretty_yazi(k.get("on", ""))
+            own.add(key)
+            rows.append(("yazi", key, k.get("desc") or str(k.get("run", ""))))
+except FileNotFoundError:
+    pass
+
+rows += [("yazi", k, d) for k, d in [
+    ("mouse drag", "drag files out to discord, the browser...; drop files in to copy them here"),
+    ("open a file", "opens in its app; in the Mod+E scratchpad, gui apps hide yazi"),
+] + [(k, d) for k, d in [
+    ("h j k l / arrows", "move (l / Enter opens, h goes up a folder)"),
+    ("g g / G", "top / bottom of the list"),
+    ("Space", "select (and move down)"),
+    ("v", "visual mode: select a range"),
+    ("Ctrl+a", "select all"),
+    ("Esc", "cancel selection / search"),
+    ("y / x", "copy / cut"),
+    ("p / P", "paste / paste and overwrite"),
+    ("d / D", "to the trash / delete for good"),
+    ("a", "create (end with / for a folder)"),
+    ("r", "rename"),
+    (".", "show / hide hidden files"),
+    ("o / O", "open / open with (pick the app)"),
+    ("Tab", "file info"),
+    ("f", "filter this folder"),
+    ("/ ? n N", "find: next / previous / next match / previous match"),
+    ("s / S", "search names (fd) / contents (ripgrep)"),
+    ("z / Z", "jump with zoxide / fzf"),
+    ("g h / g c / g d", "go to home / ~/.config / ~/Downloads"),
+    ("g Space", "go to a typed path"),
+    ("c c / c f", "copy the path / the file name"),
+    (";", "run a shell command"),
+    ("t / 1-9 / [ ]", "new tab / go to tab / previous, next tab"),
+    (", …", "sort (then m modified, n natural, s size…)"),
+    ("w", "tasks (copies, moves in progress)"),
+    ("q / Q", "quit / quit without moving the shell (y) to this folder"),
+    ("F1 or ~", "full yazi help"),
+] if k not in own]]
+
+# ── kitty ────────────────────────────────────────────────────────────────────
+def pretty_kitty(combo):
+    out = []
+    for part in combo.split(">"):
+        ks = [p.capitalize() if len(p) > 1 else p.upper() for p in part.split("+")]
+        out.append("+".join(ks))
+    return " > ".join(out)
+
+mapped = {}
+try:
+    with open(KITTY, encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if line.startswith("map "):
+                parts = line.split(None, 2)
+                if len(parts) == 3:
+                    combo = parts[1].replace("kitty_mod", "ctrl+shift").lower()
+                    mapped[combo] = parts[2]
+except FileNotFoundError:
+    pass
+for combo, action in mapped.items():
+    rows.append(("kitty", pretty_kitty(combo), action))
+
+rows += [("kitty", pretty_kitty(c), d) for c, d in [
+    ("ctrl+shift+c", "copy"),
+    ("ctrl+shift+v", "paste"),
+    ("ctrl+shift+equal", "bigger text"),
+    ("ctrl+shift+minus", "smaller text"),
+    ("ctrl+shift+backspace", "text back to its size"),
+    ("ctrl+shift+up", "scroll up a line (down: ctrl+shift+down)"),
+    ("ctrl+shift+page_up", "scroll up a page (down: ctrl+shift+page_down)"),
+    ("ctrl+shift+home", "to the top (bottom: ctrl+shift+end)"),
+    ("ctrl+shift+h", "the whole scrollback in a pager (search it with /)"),
+    ("ctrl+shift+g", "output of the last command in a pager"),
+    ("ctrl+shift+z", "jump to the previous prompt (next: ctrl+shift+x)"),
+    ("ctrl+shift+e", "pick a link on screen and open it"),
+    ("ctrl+shift+p>f", "pick a file path on screen and type it"),
+    ("ctrl+shift+u", "type a unicode character by name"),
+    ("ctrl+shift+delete", "clear the screen and the scrollback"),
+    ("ctrl+shift+enter", "new window in this kitty"),
+    ("ctrl+shift+t", "new tab"),
+    ("ctrl+shift+right", "next tab (previous: ctrl+shift+left)"),
+    ("ctrl+shift+w", "close this window"),
+    ("ctrl+shift+f2", "edit kitty.conf"),
+    ("ctrl+shift+f5", "reload kitty.conf"),
+    ("ctrl+shift+f11", "fullscreen"),
+] if c not in mapped]
+
+# ── nvim (also the notes scratchpad) ─────────────────────────────────────────
+rows += [("nvim", k, d) for k, d in [
+    ("notes", "Mod+Ctrl+N: ~/Documents/notes.md, saves itself (no :w needed)"),
+    ("i / a / o", "write: before the cursor / after it / on a new line below"),
+    ("Esc", "back to normal mode"),
+    (":w / :q / :wq", "save / quit / save and quit (:q! quits without saving)"),
+    ("u / Ctrl+R", "undo / redo"),
+    ("V then arrows", "select whole lines"),
+    ("y / d / p", "copy / cut / paste (after a selection, or yy dd for a line)"),
+    ("V … :w ~/file.md", "save the selected lines to a new file"),
+    ("/text  n N", "search, next / previous match"),
+    ("g g / G", "top / bottom of the file"),
+    ("\"+y / \"+p", "copy to / paste from the system clipboard"),
+]]
+
+# ── imv (images) ─────────────────────────────────────────────────────────────
+rows += [("imv", k, d) for k, d in [
+    ("← → / [ ]", "previous / next image in the folder"),
+    ("g g / G", "first / last image"),
+    ("i o / ↑ ↓ / + -", "zoom in / out (also the mouse wheel)"),
+    ("h j k l", "move around a zoomed image (also mouse drag)"),
+    ("a / r / c", "actual size / fit back / center"),
+    ("s", "next scaling mode"),
+    ("Ctrl+R", "rotate 90°"),
+    ("f", "fullscreen"),
+    ("d", "show / hide the info line"),
+    ("Space / .", "gif: play / pause, next frame"),
+    ("t / T", "slideshow: one second slower / faster"),
+    ("x", "drop the image from the list"),
+    ("q", "quit"),
+]]
+
+# ── zathura (pdf) ────────────────────────────────────────────────────────────
+rows += [("zathura", k, d) for k, d in [
+    ("j k / ↑ ↓", "scroll"),
+    ("J K", "next / previous page"),
+    ("g g / G / 25G", "first / last page / page 25"),
+    ("/ ? n N", "search, next / previous match"),
+    ("+ - / =", "zoom in / out / original size"),
+    ("s / a", "fit the width / fit the whole page"),
+    ("d", "two pages side by side"),
+    ("r", "rotate"),
+    ("Ctrl+R", "dark mode (recolor)"),
+    ("Tab", "table of contents"),
+    ("f", "follow a link (type its number)"),
+    ("m a / ' a", "set mark a / go back to mark a"),
+    ("Ctrl+O / Ctrl+I", "jump back / forward"),
+    ("R", "reload the file"),
+    ("F11 / F5", "fullscreen / presentation"),
+    ("q", "quit"),
+]]
+
+# ── mpv (video, music) ───────────────────────────────────────────────────────
+rows += [("mpv", k, d) for k, d in [
+    ("Space / p", "pause"),
+    ("← →", "back / forward 5 seconds"),
+    ("↑ ↓", "forward / back 1 minute"),
+    ("[ ] / { }", "speed -10% / +10% · half / double"),
+    ("Backspace", "normal speed"),
+    ("9 0 / m", "volume down / up · mute"),
+    ("f", "fullscreen"),
+    (", .", "one frame back / forward (pauses)"),
+    ("j / v", "next subtitles / show, hide subtitles"),
+    ("#", "next audio track"),
+    ("z Z", "subtitles earlier / later"),
+    ("l / L", "loop between two points (press at start, then end) / loop the file"),
+    ("s", "screenshot"),
+    ("i / o", "file info / progress"),
+    ("q / Q", "quit / quit and remember the position"),
+]]
+
+# ── fish ─────────────────────────────────────────────────────────────────────
+rows += [("fish", k, d) for k, d in [
+    ("Ctrl+R", "history search (atuin)"),
+    ("Ctrl+T", "find a file (fzf)"),
+    ("Alt+C", "jump to a subfolder (fzf)"),
+    ("z <name>", "jump to a folder you visited (zoxide)"),
+    ("y", "yazi, the shell stays in its folder when it quits"),
+    ("→ / Ctrl+F", "accept the grey suggestion"),
+    ("dot status", "dotfiles: what changed"),
+    ("dot commit -am \"…\"", "dotfiles: save the changes"),
+    ("dot push", "dotfiles: send them to github"),
+    ("dot checkout <file>", "dotfiles: undo the changes of a file"),
+]]
+
+# ── theme picker (Mod+T or the theme binding) ────────────────────────────────
+rows += [("theme", k, d) for k, d in [
+    ("Enter", "apply / open"),
+    ("Ctrl+F", "add / remove the theme from favourites (in any list)"),
+    ("Esc", "back one level (closes from the main menu)"),
+]]
+
+# key column fits the keys, but at most 24 wide so the descriptions get the room
+w = min(max(len(k) for _, k, _ in rows), 24) + 2
+for s, k, d in rows:
+    print(f"{s:<9}{k:<{w}}{d}" if len(k) < w else f"{s:<9}{k}  {d}")
 PY
-  # things that are not mango binds
-  cat <<'TXT'
-bar: music  click        media player popup
-bar: music  right        play / pause
-bar: music  scroll       up previous / down next track
-bar: clock  click        calendar
-bar: clock  right        date with seconds
-bar: cpu/mem/gpu click   system popup
-bar: cpu/mem/gpu right   btop
-bar: volume click        audio popup
-bar: volume scroll       volume (with osd)
-bar: volume right        mute
-bar: volume middle       mixer scratchpad
-bar: bluetooth click     bluetooth popup
-bar: bluetooth middle    bluetui
-bar: network click       wifi / eth popup
-bar: network middle      impala
-bar: power  click        power popup (lock / logout / suspend / restart / shutdown)
-bar: power  right        power menu
-fish: Ctrl+R             history search (atuin)
-fish: Ctrl+T             find file (fzf)
-fish: Alt+C              jump to subfolder (fzf)
-fish: z <name>           jump to a folder you visited (zoxide)
-fish: y                  yazi, stay in its folder on exit
-TXT
 }
 
 case "${1:-}" in
   "")
     exec kitty --class=com.floating.tui \
       -o remember_window_size=no -o close_on_child_death=yes \
-      -o initial_window_width=96c -o initial_window_height=34c \
+      -o initial_window_width=120c -o initial_window_height=38c \
       -e "$SELF" tui ;;
   tui)
     list | fzf --ansi --color=16 --layout=reverse --border=none --no-sort \
-      --prompt="~/keys ❯ " --header="type to search · esc: close" >/dev/null ;;
+      --prompt="~/keys ❯ " --header="type to search, or a section: mango bar popup yazi kitty nvim imv zathura mpv fish theme · esc: close" >/dev/null ;;
   list) list ;;
   *) sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac
