@@ -1,6 +1,7 @@
 [global]
 view_current_to_back = 1  # pressing the current tag's key again goes back to the previous tag
 scratchpad_cross_monitor = 1  # scratchpads open on the focused monitor, not where they first opened
+single_scratchpad = 0  # several scratchpads can be open at once (the default, 1, hides the others when one opens)
 
 # More option see https://github.com/DreamMaoMao/mango/wiki/
 # Window effect
