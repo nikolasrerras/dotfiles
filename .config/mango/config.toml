@@ -526,7 +526,6 @@ offset_y = 100
 [[rule.window_rule]]
 app_id = "^dropdown$"
 is_named_scratchpad = 1
-is_overlay = 1
 width = 894
 height = 469
 offset_x = 100
@@ -552,7 +551,6 @@ force_tearing = 1
 [[rule.window_rule]]
 app_id = "^[Ss]potify$"
 is_named_scratchpad = 1
-is_overlay = 1
 width = 1500
 height = 900
 
@@ -574,7 +572,6 @@ height = 700
 [[rule.window_rule]]
 app_id = "^yazi$"
 is_named_scratchpad = 1
-is_overlay = 1
 width = 1400
 height = 800
 
@@ -582,7 +579,6 @@ height = 800
 [[rule.window_rule]]
 app_id = "^notes$"
 is_named_scratchpad = 1
-is_overlay = 1
 width = 1000
 height = 650
 
