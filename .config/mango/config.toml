@@ -184,6 +184,7 @@ exec_once = [
   "awww-daemon",
   "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1",
   "playerctld daemon",
+  "/home/nikolas/.config/mango/scripts/media-autoswitch",  # pausing the active player switches to one that still plays
   "eww -c /home/nikolas/.config/mango/eww daemon",  # mango copy of the eww config
   "/home/nikolas/.config/mango/eww/scripts/volume-osd.sh",  # volume OSD on every volume change (like niri)
   "/home/nikolas/.config/mango/eww/scripts/popup-autoclose.sh",  # close eww popups on tag change (like niri)

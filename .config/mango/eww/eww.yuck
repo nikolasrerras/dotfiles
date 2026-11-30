@@ -8,11 +8,12 @@
   :initial '{"status":"Stopped","title":"","artist":"","album":"","art":"","length":0}'
   "~/.config/mango/eww/scripts/media.sh")
 
-(defpoll progress :interval "1s" :initial '{"pos":"00:00","len":"00:00","lensec":0,"filled":0}'
+(defvar media_open false)
+(defpoll progress :interval "1s" :run-while media_open :initial '{"pos":"00:00","len":"00:00","lensec":0,"filled":0}'
   "~/.config/mango/eww/scripts/bar.sh")
-(defpoll loop :interval "1s" :initial "None"
+(defpoll loop :interval "1s" :run-while media_open :initial "None"
   "playerctl loop 2>/dev/null || echo None")
-(defpoll shuffle :interval "1s" :initial "Off"
+(defpoll shuffle :interval "1s" :run-while media_open :initial "Off"
   "playerctl shuffle 2>/dev/null || echo Off")
 
 
@@ -22,14 +23,14 @@
     (label :class "val ${cls}" :xalign 0 :limit-width 24 :text value)))
 
 ;; number of players (playerctl -l), for the ⇄ button; polled only while the media popup is open
-(defpoll players :interval "2s" :initial "0" "playerctl -l 2>/dev/null | grep -c .")
+(defpoll players :interval "2s" :run-while media_open :initial "0" "playerctl -l 2>/dev/null | wc -l")
 
 (defwidget media-player []
   (box :class "player" :orientation "v" :space-evenly false
     (box :class "header" :orientation "h" :space-evenly false
       (label :class "prompt" :xalign 0 :hexpand true
              :text "~/music ❯ ${media.status == 'Playing' ? 'playing' : (media.status == 'Paused' ? 'paused' : 'stopped')}")
-      (button :class "btn" :visible {players > 1} :onclick "playerctld shift" "⇄"))
+      (button :class "btn" :visible {players > 1} :onclick "playerctld shift" :onrightclick "playerctld unshift" "⇄"))
     (box :class "top" :orientation "h" :space-evenly false :spacing 14
       (box :class "art" :width 110 :height 110
            :style {media.art != "" ? "background-image: url('${media.art}');" : ""}

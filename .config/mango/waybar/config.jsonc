@@ -24,7 +24,7 @@
     "custom/power"
   ],
   "custom/music": {
-    "exec": "/home/nikolas/.config/waybar/scripts/music-scroll.sh",
+    "exec": "/home/nikolas/.config/mango/scripts/music-scroll.sh",
     "format": "<span alpha=\"55%\">{icon}</span> {text}",
     "hide-empty-text": true,
     "escape": true,

@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# media-autoswitch — when the active player (playerctld) is paused or stopped while another one is still playing,
+# make the playing one active, so media keys, the waybar music module and the eww media popup follow it
+# playerctld only switches when a player starts playing, and it has no "make X active", so this shifts until
+# the active one is playing (at most once round all the players)
+# started once by mango (exec_once); one long-running playerctl that waits for status changes
+
+# true when playerctld's active player is playing
+active_playing() {
+  [[ $(playerctl -p playerctld status 2>/dev/null) == Playing ]]
+}
+
+# true when some player (other than the playerctld proxy) is playing
+some_playing() {
+  playerctl --all-players --ignore-player=playerctld status 2>/dev/null | grep -qx Playing
+}
+
+switch_to_playing() {
+  local n i
+  n=$(playerctl -l --ignore-player=playerctld 2>/dev/null | wc -l)
+  for (( i = 0; i < n; i++ )); do
+    active_playing && return
+    playerctld shift
+    sleep 0.1
+  done
+}
+
+while true; do
+  playerctl --all-players --ignore-player=playerctld --follow status --format '{{status}}' 2>/dev/null |
+    while read -r status; do
+      [[ $status == Paused || $status == Stopped ]] || continue
+      sleep 0.2   # let playerctld settle on the change first
+      active_playing && continue
+      some_playing && switch_to_playing
+    done
+  # playerctl ended (no session bus yet, or it crashed): try again
+  sleep 2
+done

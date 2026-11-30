@@ -1,40 +1,74 @@
 #!/usr/bin/env bash
-# mango copy: every eww call goes to the mango eww config, not the niri one
-eww() { command eww -c "$HOME/.config/mango/eww" "$@"; }
 # Streams the current MPRIS track as JSON lines for eww (deflisten)
-# follows playerctld itself (-p playerctld), so "playerctld shift" (the ⇄ button) switches what it shows
+# follows playerctld (-p playerctld), so "playerctld shift" (the ⇄ button) switches what it shows
 
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/eww/art"
 mkdir -p "$cache"
 
-# album art: local file (browsers) or download it once (Spotify)
+# album art: local file (browsers / mpv) or download once atomically (Spotify)
 art_path() {
-  local url="$1" f
+  local url="$1" f tmp p
   case "$url" in
     file://*)
-      printf '%s' "${url#file://}" | sed 's/%20/ /g'
+      p="${url#file://}"
+      p="${p//\\/\\\\}"
+      printf '%b' "${p//%/\\x}"
       ;;
     http://* | https://*)
       f="$cache/$(printf '%s' "$url" | md5sum | cut -d' ' -f1)"
-      [[ -s $f ]] || curl -fsSL --max-time 5 -o "$f" "$url" 2>/dev/null
+      if [[ ! -s $f ]]; then
+        tmp="${f}.tmp.$$"
+        if curl -fsSL --max-time 5 -o "$tmp" "$url" 2>/dev/null && [[ -s $tmp ]]; then
+          mv -f "$tmp" "$f"
+        else
+          rm -f "$tmp"
+        fi
+      fi
       [[ -s $f ]] && printf '%s' "$f"
       ;;
   esac
 }
 
 empty='{"status":"Stopped","title":"","artist":"","album":"","art":"","length":0}'
-echo "$empty"
+sep=$'\x1f'
+fmt="{{status}}${sep}{{title}}${sep}{{artist}}${sep}{{album}}${sep}{{mpris:artUrl}}${sep}{{mpris:length}}"
 
-playerctl -p playerctld --follow metadata \
-  --format $'{{status}}\t{{title}}\t{{artist}}\t{{album}}\t{{mpris:artUrl}}\t{{mpris:length}}' 2>/dev/null |
-  while IFS=$'\t' read -r status title artist album url length; do
+last=""
+emit() {
+  [[ $1 == "$last" ]] && return
+  last=$1
+  printf '%s\n' "$1"
+}
+
+pid=""
+trap '[[ -n $pid ]] && kill "$pid" 2>/dev/null; exit 0' TERM INT HUP
+trap '[[ -n $pid ]] && kill "$pid" 2>/dev/null' EXIT
+
+emit "$empty"
+
+while true; do
+  exec 3< <(playerctl -p playerctld --follow metadata --format "$fmt" 2>/dev/null)
+  pid=$!
+  while IFS="$sep" read -r status title artist album url length <&3; do
+    # fast ⇄ clicks send a burst of changes: keep only the newest one that arrives within 0.15s,
+    # so the popup redraws once instead of flickering through every player
+    while IFS="$sep" read -r -t 0.15 s2 t2 a2 al2 u2 l2 <&3; do
+      status=$s2 title=$t2 artist=$a2 album=$al2 url=$u2 length=$l2
+    done
     if [[ -z $status && -z $title ]]; then
-      echo "$empty"
+      emit "$empty"
       continue
     fi
     [[ $length =~ ^[0-9]+$ ]] || length=0
-    jq -nc \
+    out=$(jq -nc \
       --arg s "$status" --arg t "$title" --arg a "$artist" --arg al "$album" \
       --arg art "$(art_path "$url")" --argjson len "$((length / 1000000))" \
-      '{status: $s, title: $t, artist: $a, album: $al, art: $art, length: $len}'
+      '{status: $s, title: $t, artist: $a, album: $al, art: $art, length: $len}')
+    emit "$out"
   done
+  exec 3<&-
+  pid=""
+  emit "$empty"
+  sleep 2
+done
+
