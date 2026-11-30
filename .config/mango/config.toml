@@ -217,9 +217,9 @@ exec_once = [
 "SUPER+n" = "spawn,kitty nvim"
 "SUPER+SHIFT+n" = "spawn,zeditor"
 "SUPER+s" = "spawn,steam"  # open steam (already running in the tray, so this just shows the window)
-"SUPER+e" = "spawn,/home/nikolas/.config/mango/scripts/scratchpad files"  # yazi scratchpad: show / hide on any monitor, remembers the folder
+"SUPER+e" = "spawn,thunar"  # file manager (thunar)
 "SUPER+CTRL+n" = "spawn,/home/nikolas/.config/mango/scripts/scratchpad notes"  # notes scratchpad: ~/Documents/notes.md in nvim, saves itself
-"SUPER+SHIFT+e" = "spawn,nautilus"
+"SUPER+SHIFT+e" = "spawn,/home/nikolas/.config/mango/scripts/scratchpad files"  # yazi scratchpad: show / hide on any monitor, remembers the folder
 "SUPER+XF86AudioMute" = "spawn,/home/nikolas/.config/mango/scripts/scratchpad mixer"  # super + knob press: wiremix scratchpad (knob alone still mutes)
 
 # my scripts (same keys as niri; mango copies where needed)
