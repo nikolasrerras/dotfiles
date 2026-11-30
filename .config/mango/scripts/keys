@@ -56,7 +56,7 @@ PY
   cat <<'TXT'
 bar: music  click        media player popup
 bar: music  right        play / pause
-bar: music  scroll       next / previous track
+bar: music  scroll       up previous / down next track
 bar: clock  click        calendar
 bar: clock  right        date with seconds
 bar: cpu/mem/gpu click   system popup

@@ -31,8 +31,8 @@
     "tooltip": false,
     "on-click": "/home/nikolas/.config/mango/eww/scripts/popup.sh media",
     "on-click-right": "playerctl play-pause",
-    "on-scroll-up": "playerctl next",
-    "on-scroll-down": "playerctl previous",
+    "on-scroll-up": "playerctl previous",
+    "on-scroll-down": "playerctl next",
     "return-type": "json",
     "format-icons": {
       "playing": "󰐊",
