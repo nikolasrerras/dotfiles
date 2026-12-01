@@ -11,10 +11,10 @@ family = "DepartureMono Nerd Font"
 
 [color-palette]
 palette = [
-    "#C26265",
-    "#AD9B49",
-    "#52AA60",
-    "#487FD4",
-    "#AF5BD1",
-    "#B4BCCA",
+    "#CC241D",
+    "#D79921",
+    "#98971A",
+    "#458588",
+    "#B16286",
+    "#EBDBB2",
 ]

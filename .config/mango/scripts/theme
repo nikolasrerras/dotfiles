@@ -487,6 +487,13 @@ EOF
   for f in "$HOME/.config/gtk-3.0/colors.css" "$HOME/.config/gtk-4.0/colors.css"; do
     [[ -f $f ]] && sed -i -E "s/^@define-color accent_(bg_)?color #[0-9A-Fa-f]+;/@define-color accent_\1color $p;/" "$f"
   done
+  # thunar reads the gtk colors only when it starts, and the daemon started for "show in folder"
+  # keeps running after its windows close: quit it when no thunar window is open
+  if ! mmsg get all-clients 2>/dev/null | jq -e '.clients[] | select(.appid == "thunar")' >/dev/null; then
+    thunar -q >/dev/null 2>&1
+  fi
+  # the gtk file dialog (xdg-desktop-portal-gtk) keeps running too: restart it so the next dialog has the new colors
+  systemctl --user try-restart xdg-desktop-portal-gtk.service >/dev/null 2>&1
 
   apply_effects
 }
