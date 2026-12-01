@@ -546,11 +546,9 @@ layer_name = "selection"
 no_animation = 1
 no_blur = 1
 
-# games (steam, also when run through gamescope): own tag on the main monitor, tearing allowed
+# games (steam, also when run through gamescope): tearing allowed; games.sh moves them to the first empty tag of DP-1
 [[rule.window_rule]]
 app_id = "^(steam_app_|gamescope$)"
-monitor = "DP-1"
-tags = 9
 force_tearing = 1
 
 # spotify: named scratchpad on SUPER+m, floating in the middle
