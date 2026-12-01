@@ -2,7 +2,22 @@
 # mango copy: every eww call goes to the mango eww config, not the niri one
 eww() { command eww -c "$HOME/.config/mango/eww" "$@"; }
 # System overview for eww (pango markup, character bars)
-colors="$HOME/.config/eww/colors.scss"
+#   sys.sh         print the overview
+#   sys.sh watch   refresh the system popup every 2s while it is open (started by popup.sh)
+
+if [[ ${1:-} == watch ]]; then
+  pidf="${XDG_RUNTIME_DIR:-/tmp}/eww-sys-watch.pid"
+  # a watch left from an earlier opening of the popup: replace it
+  [[ -f $pidf ]] && grep -qs 'sys.sh' "/proc/$(<"$pidf")/cmdline" && kill "$(<"$pidf")" 2>/dev/null
+  echo $$ >"$pidf"
+  while sleep 1.6 && eww active-windows | grep -q '^system'; do
+    eww update sys_text="$("$0")"
+  done
+  [[ $(<"$pidf") == "$$" ]] && rm -f "$pidf"
+  exit 0
+fi
+
+colors="$HOME/.config/mango/eww/colors.scss"
 accent=$(grep -o '^\$accent: #[0-9A-Fa-f]*' "$colors" | cut -d' ' -f2)
 muted=$(grep -o '^\$muted: #[0-9A-Fa-f]*' "$colors" | cut -d' ' -f2)
 W=16

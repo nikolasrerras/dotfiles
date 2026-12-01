@@ -70,14 +70,9 @@ window.thunar .sidebar .view:selected:focus {
   color: @accent_fg_color;
 }
 
-/* thunar tints the icon of a selected file with this color; without focus it asks for :active,
-   which was unset and turned the icon almost black */
-window.thunar .view:active {
-  background-color: @accent_bg_color;
-}
-
-/* same look with and without focus: solid accent behind the name, the icon in its own colors
-   (a transparent :active color should keep thunar from tinting the icon) */
+/* same look with and without focus: solid accent behind the name, the icon in its own colors.
+   thunar tints the icon of a selected file with the :active color (it asks for it without focus):
+   transparent keeps the icon in its own colors */
 window.thunar .view:active {
   background-color: transparent;
 }

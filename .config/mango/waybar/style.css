@@ -10,6 +10,17 @@
 #workspaces button:not(.empty):not(.active),
 #workspaces button:not(.empty):not(.active) label { color: @foreground; }
 
+/* netwatch and rec: the same spacing as the other modules (the main style sets every padding to 0) */
+#custom-netwatch,
+#custom-rec { padding: 0 6px; }
+
+/* accent on hover for the clickable modules the main style does not list
+   (waybar 0.16 sets :hover on the module's container, not the module); before the colours
+   below, so a red loss / rec keeps its colour */
+*:hover > #custom-tray-label,
+*:hover > #custom-netwatch,
+*:hover > #custom-rec { color: @accent; }
+
 /* netwatch: lost pings / no network in red, lag in yellow (theme colours) */
 #custom-netwatch.loss, #custom-netwatch.offline { color: @color1; }
 #custom-netwatch.lag { color: @color3; }

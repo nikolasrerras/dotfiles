@@ -9,7 +9,7 @@ case $1 in
 esac
 
 read -r m y title < <(date -d "$(date +%Y-%m-15) $off month" +'%-m %Y %B %Y')
-colors="$HOME/.config/eww/colors.scss"
+colors="$HOME/.config/mango/eww/colors.scss"
 accent=$(grep -o '^\$accent: #[0-9A-Fa-f]*' "$colors" | cut -d' ' -f2)
 muted=$(grep -o '^\$muted: #[0-9A-Fa-f]*' "$colors" | cut -d' ' -f2)
 

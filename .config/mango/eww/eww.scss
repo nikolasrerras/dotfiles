@@ -1,6 +1,6 @@
 // Terminal-style media popup. Colors come from the theme system (scripts/colors.sh)
-// mango copy: uses the colors the theme writes for the original eww config (read only)
-@import "/home/nikolas/.config/eww/colors";
+// colors.scss is written by scripts/colors.sh (run by the theme picker)
+@import "colors";
 
 * {
   all: unset;

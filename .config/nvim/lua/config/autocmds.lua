@@ -6,27 +6,22 @@
 --
 -- Or remove existing autocmds by their group name (which is prefixed with `lazyvim_` for the defaults)
 -- e.g. vim.api.nvim_del_augroup_by_name("lazyvim_wrap_spell")
--- vim.api.nvim_create_autocmd("ColorScheme", {
-local function apply_wallust()
-  local ok, wallust = pcall(require, "wallust_colors")
-  if not ok then
-    return
-  end
 
-  local hl = vim.api.nvim_set_hl
-  hl(0, "Normal", { bg = "none", fg = wallust.foreground })
-  hl(0, "NormalNC", { bg = "none", fg = wallust.foreground })
-  hl(0, "NormalFloat", { bg = "NONE" })
-  hl(0, "SignColumn", { bg = "NONE" })
-  hl(0, "EndOfBuffer", { bg = "NONE" })
-  hl(0, "String", { fg = wallust.color14 })
-  hl(0, "Comment", { fg = wallust.color8, italic = true })
-  hl(0, "Keyword", { fg = wallust.color1, bold = true })
-  hl(0, "Function", { fg = wallust.color4 })
+-- Transparent background, so kitty's background (and its transparency) shows through.
+-- Only the background is cleared: the colors themselves come from the colorscheme that
+-- plugins/wallust-theme.lua picks for the current theme.
+local function clear_bg()
+  for _, group in ipairs({ "Normal", "NormalNC", "NormalFloat", "SignColumn", "EndOfBuffer" }) do
+    -- keep everything the colorscheme set (fg, bold...), drop only the background
+    local hl = vim.api.nvim_get_hl(0, { name = group, link = false })
+    hl.bg = nil
+    hl.ctermbg = nil
+    vim.api.nvim_set_hl(0, group, hl)
+  end
 end
 
-apply_wallust()
+clear_bg()
 
-vim.api.nvim_create_autocmd({ "ColorScheme", "VimEnter" }, {
-  callback = apply_wallust,
+vim.api.nvim_create_autocmd("ColorScheme", {
+  callback = clear_bg,
 })

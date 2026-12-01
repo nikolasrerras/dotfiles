@@ -18,7 +18,7 @@ IMAGE_RE='\[\[ binary data .* (png|jpe?g|bmp|webp|gif) '
 mkdir -p "$CACHE_DIR"
 
 
-# Floating kitty window (matched by the com.floating.tui window rule in niri)
+# Floating kitty window (matched by the com.floating.tui window rule in the mango config)
 cmd_open() {
   exec kitty --class=com.floating.tui \
     -o remember_window_size=no -o close_on_child_death=yes \

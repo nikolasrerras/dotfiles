@@ -97,7 +97,11 @@ SPAWN = {
     ("volume.sh", "up"): "volume up",
     ("volume.sh", "down"): "volume down",
     ("volume.sh", "mute"): "mute",
-    ("swayosd-client", "--input-volume"): "mute the mic",
+    ("volume.sh", "micmute"): "mute the mic",
+    ("focusmon", "left"): "focus the monitor on the left",
+    ("focusmon", "right"): "focus the monitor on the right",
+    ("focusmon", "up"): "focus the monitor above",
+    ("focusmon", "down"): "focus the monitor below",
     ("playerctl", "play-pause"): "play / pause",
     ("playerctl", "stop"): "stop the music",
     ("playerctl", "previous"): "previous track",
@@ -117,7 +121,7 @@ SPAWN = {
     "spotify": "spotify",
     "zeditor": "zed",
     "steam": "steam",
-    "nautilus": "file manager (nautilus)",
+    "thunar": "file manager (thunar)",
     "powermenu": "power menu",
     "clipboard": "clipboard history",
     "keys": "this list",
@@ -192,6 +196,10 @@ def describe(action):
         return f"move the window to tag {a0} and go there"
     if name == "tagsilent":
         return f"send the window to tag {a0} (stay here)"
+    if name == "toggleview":
+        return f"show / hide tag {a0} next to the current one"
+    if name == "toggletag":
+        return f"add / remove tag {a0} on the window"
     if name == "focusmon":
         return f"focus the monitor {where}"
     if name == "tagmon":
@@ -242,8 +250,17 @@ def clean(comment):
 
 with open(MANGO, "rb") as f:
     cfg = tomllib.load(f)
+
+def binds(table):
+    """(combo, action) pairs of a bind table; sub-tables such as [bind.default.norepeat] are walked too"""
+    for combo, action in table.items():
+        if isinstance(action, dict):
+            yield from binds(action)
+        elif isinstance(action, str):
+            yield combo, action
+
 for kind in ("bind", "mousebind", "axisbind"):
-    for combo, action in cfg.get(kind, {}).get("default", {}).items():
+    for combo, action in binds(cfg.get(kind, {}).get("default", {})):
         rows.append(("mango", pretty_mango(combo, kind), clean(comments.get(combo, "")) or describe(action)))
 
 # ── bar (waybar) ─────────────────────────────────────────────────────────────
@@ -310,7 +327,7 @@ except FileNotFoundError:
 
 rows += [("yazi", k, d) for k, d in [
     ("mouse drag", "drag files out to discord, the browser...; drop files in to copy them here"),
-    ("open a file", "opens in its app; in the Mod+E scratchpad, gui apps hide yazi"),
+    ("open a file", "opens in its app; in the Mod+Shift+E scratchpad, gui apps hide yazi"),
 ] + [(k, d) for k, d in [
     ("h j k l / arrows", "move (l / Enter opens, h goes up a folder)"),
     ("g g / G", "top / bottom of the list"),

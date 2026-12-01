@@ -211,13 +211,13 @@ exec_once = [
 
 # apps (same keys as niri)
 "SUPER+b" = "spawn,brave-origin"
-"SUPER+SHIFT+b" = "spawn,/home/nikolas/.config/mango/scripts/brave-private"  # separate always-private profile that never shows media in waybar
+"SUPER+SHIFT+b" = "spawn,/home/nikolas/.config/mango/scripts/brave-private"  # private browser window: own profile, its media never shows in the bar
 "SUPER+d" = "spawn,discord"
 "SUPER+n" = "spawn,kitty nvim"
 "SUPER+SHIFT+n" = "spawn,zeditor"
-"SUPER+s" = "spawn,steam"  # open steam (already running in the tray, so this just shows the window)
+"SUPER+s" = "spawn,steam"  # steam (already running in the tray, so this shows its window)
 "SUPER+e" = "spawn,thunar"  # file manager (thunar)
-"SUPER+XF86AudioMute" = "spawn,/home/nikolas/.config/mango/scripts/scratchpad mixer"  # super + knob press: wiremix scratchpad (knob alone still mutes)
+"SUPER+XF86AudioMute" = "spawn,/home/nikolas/.config/mango/scripts/scratchpad mixer"  # audio mixer scratchpad (the knob alone still mutes)
 
 # my scripts (same keys as niri; mango copies where needed)
 "SUPER+Escape" = "spawn,/home/nikolas/.config/mango/scripts/powermenu"  # mango copy
@@ -236,7 +236,7 @@ exec_once = [
 "none+XF86AudioRaiseVolume" = "spawn,/home/nikolas/.config/mango/eww/scripts/volume.sh up"
 "none+XF86AudioLowerVolume" = "spawn,/home/nikolas/.config/mango/eww/scripts/volume.sh down"
 "none+XF86AudioMute" = "spawn,/home/nikolas/.config/mango/eww/scripts/volume.sh mute"
-"none+XF86AudioMicMute" = "spawn,/home/nikolas/.config/mango/eww/scripts/volume.sh micmute"  # same eww OSD as the volume keys (swayosd removed)
+"none+XF86AudioMicMute" = "spawn,/home/nikolas/.config/mango/eww/scripts/volume.sh micmute"  # mute the mic (same OSD as the volume keys)
 "none+XF86AudioPlay" = "spawn,playerctl play-pause"
 "none+XF86AudioStop" = "spawn,playerctl stop"
 "none+XF86AudioPrev" = "spawn,playerctl previous"
@@ -246,7 +246,7 @@ exec_once = [
 "CTRL+ALT+Delete" = "quit"
 
 # switch window focus
-"SUPER+Tab" = "focusstack,next"  # next window of the tag (mango default)
+"SUPER+Tab" = "focusstack,next"  # next window of the tag
 "SUPER+Left" = "focusdir,left"
 "SUPER+Right" = "focusdir,right"
 "SUPER+Up" = "focusdir,up"
@@ -271,7 +271,7 @@ exec_once = [
 "ALT+grave" = "togglejump,"  # jump overview: pick a window to jump to it
 "SUPER+o" = "toggleoverview"  # overview (niri: Mod+O)
 "SUPER+w" = "spawn,/home/nikolas/.config/mango/scripts/layout-menu"  # layout menu (niri: Mod+W tabbed column)
-"SUPER+SHIFT+I" = "restore_minimized"
+"SUPER+SHIFT+i" = "restore_minimized"
 "ALT+z" = "toggle_scratchpad"
 
 "SUPER+CTRL+f" = "togglefakefullscreen,"  # app thinks it is fullscreen, the window stays in its tile
@@ -291,7 +291,7 @@ exec_once = [
 # previous/next tag (niri: Mod+Page_Up/Down, Mod+I/U)
 "SUPER+Page_Up" = "viewtoleft,0"
 "SUPER+Page_Down" = "viewtoright,0"
-"SUPER+i" = "minimized,"  # minimize (mango default); previous tag stays on SUPER+Page_Up
+"SUPER+i" = "minimized,"  # minimize the window
 "SUPER+u" = "viewtoright,0"
 # move window to previous/next tag (niri: Mod+Ctrl+Page_Up/Down, Mod+Ctrl+I/U)
 "SUPER+CTRL+Page_Up" = "tagtoleft,0"
@@ -387,7 +387,7 @@ exec_once = [
 "SUPER+m" = "spawn,/home/nikolas/.config/mango/scripts/scratchpad spotify"  # spotify scratchpad: show / hide on any monitor, start it if needed
 "SUPER+CTRL+n" = "spawn,/home/nikolas/.config/mango/scripts/scratchpad notes"  # notes scratchpad: ~/Documents/notes.md in nvim, saves itself
 "SUPER+SHIFT+e" = "spawn,/home/nikolas/.config/mango/scripts/scratchpad files"  # yazi scratchpad: show / hide on any monitor, remembers the folder
-"SUPER+SHIFT+Return" = "spawn,/home/nikolas/.config/mango/scripts/scratchpad dropdown"  # dropdown terminal scratchpad (kitty stays open, so no tmux)
+"SUPER+SHIFT+Return" = "spawn,/home/nikolas/.config/mango/scripts/scratchpad dropdown"  # dropdown terminal scratchpad
 "SUPER+F11" = "spawn,/home/nikolas/.config/mango/scripts/record clip"  # short clip of a region as a gif, copied as a file
 "SUPER+SHIFT+F11" = "spawn,/home/nikolas/.config/mango/scripts/record screen"  # record the monitor under the pointer
 "SUPER+CTRL+F11" = "spawn,/home/nikolas/.config/mango/scripts/record replay"  # replay buffer on / off, keeps the last 30s in ram
@@ -572,7 +572,7 @@ is_overlay = 1
 width = 1200
 height = 700
 
-# yazi: named scratchpad on SUPER+e
+# yazi: named scratchpad on SUPER+SHIFT+e
 [[rule.window_rule]]
 app_id = "^yazi$"
 is_named_scratchpad = 1
@@ -592,4 +592,3 @@ app_id = "(?i)^waypaper$"
 is_floating = 1
 width = 1272
 height = 695
-

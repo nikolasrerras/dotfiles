@@ -10,6 +10,14 @@ printf "\$font = %s\n" "${font:-Monospace}" > "$HOME/.cache/mango-lock-font.conf
 # while locked, screens off after 2 min without input (idle.sh alone waits 30 min)
 swayidle -w timeout 120 "wlopm --off \"*\"" resume "wlopm --on \"*\"" >/dev/null 2>&1 &
 idle=$!
-hyprlock --config "$HOME/.config/mango/hyprlock.conf" >/dev/null 2>&1
-kill "$idle" 2>/dev/null
-wlopm --on "*" >/dev/null 2>&1   # unlocked with the screens off: turn them back on
+# however this script ends (unlock, or killed early): stop that swayidle, so it does not keep
+# turning the screens off every 2 min while unlocked, and turn the screens back on
+cleanup() {
+  kill "$idle" 2>/dev/null
+  wlopm --on "*" >/dev/null 2>&1
+}
+trap cleanup EXIT
+trap 'exit 0' TERM INT HUP
+# hyprlock in the background + wait, so a TERM is handled right away instead of after the unlock
+hyprlock --config "$HOME/.config/mango/hyprlock.conf" >/dev/null 2>&1 &
+wait $!

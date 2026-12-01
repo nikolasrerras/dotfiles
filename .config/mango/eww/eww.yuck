@@ -92,10 +92,7 @@
 (defvar cal_off 0)
 (defvar cal_title "")
 (defvar cal_text "")
-(defvar sys_text "")
-
-(defpoll sys_poll :interval "2s"
-  "~/.config/mango/eww/scripts/sys.sh")
+(defvar sys_text "")  ; filled by scripts/popup.sh, then every 2s by sys.sh watch while the popup is open
 
 (defwidget calendar-popup []
   (box :class "player" :orientation "v" :space-evenly false
@@ -109,7 +106,7 @@
 (defwidget system-popup []
   (box :class "player" :orientation "v" :space-evenly false
     (label :class "prompt" :xalign 0 :text "~/system ❯ status")
-    (label :class "sys" :xalign 0 :halign "center" :markup "<span line_height='1.4'>${sys_poll != '' ? sys_poll : sys_text}</span>")))
+    (label :class "sys" :xalign 0 :halign "center" :markup "<span line_height='1.4'>${sys_text}</span>")))
 
 (defwindow calendar
   :monitor 0
@@ -224,7 +221,7 @@
 ;; ─────────────────────────────────────────────
 (defvar wifi_open false)  ; true while the wifi popup is open (scripts/popup.sh)
 (defpoll eth :interval "1s" :run-while wifi_open
-  :initial '{"connected":false,"dev":"","ip":"","gw":"","link":"","down":"","up":"","rx":"","tx":""}'
+  :initial '{"connected":false,"active":false,"dev":"","ip":"","gw":"","link":"","down":"","up":"","rx":"","tx":""}'
   "/home/nikolas/.config/mango/eww/scripts/eth.sh")
 (defvar wifi '{"powered":false,"state":"off","ssid":"","ip":"","networks":[]}')
 

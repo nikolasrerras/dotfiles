@@ -130,6 +130,10 @@ local function apply_base16()
     return
   end
   local bg, fg = p.background, p.foreground
+  -- a light theme may have set background=light before; follow this palette instead
+  local r, g, b = rgb(bg)
+  vim.g.colors_name = nil -- otherwise changing 'background' reloads the previous colorscheme first
+  vim.o.background = (0.2126 * r + 0.7152 * g + 0.0722 * b) > 128 and "light" or "dark"
   vim.cmd("highlight clear")
   require("mini.base16").setup({
     palette = {

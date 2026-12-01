@@ -473,11 +473,13 @@ EOF
     fi
   } >"$HOME/.config/waybar/accent.css"
 
-  if [[ -x $HOME/.config/eww/scripts/colors.sh ]]; then
-    "$HOME/.config/eww/scripts/colors.sh"
+  # eww popups: colors.scss next to the mango eww.scss (also read by its cal.sh and sys.sh)
+  local ewwc="$HOME/.config/mango/eww/colors.scss"
+  if [[ -x $HOME/.config/mango/eww/scripts/colors.sh ]]; then
+    "$HOME/.config/mango/eww/scripts/colors.sh"
     # colors.sh takes the accent of the bar; the popups group may have its own
-    sed -i "s/^\$accent: .*/\$accent: $p;/" "$HOME/.config/eww/colors.scss"
-    transparent && printf '$bg: rgba($bg, %s);\n' "$(opacity_dec)" >>"$HOME/.config/eww/colors.scss"
+    sed -i "s/^\$accent: .*/\$accent: $p;/" "$ewwc"
+    transparent && printf '$bg: rgba($bg, %s);\n' "$(opacity_dec)" >>"$ewwc"
   fi
 
   printf 'border-color=%sFF\nprogress-color=over %sFF\nbackground-color=%s%s\n' "$m" "$m" "$background" "${a^^}" \

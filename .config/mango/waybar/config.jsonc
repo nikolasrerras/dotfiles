@@ -106,9 +106,8 @@
     "spacing": 0
   },
   "custom/cpu": {
-    "exec": "/home/nikolas/.config/waybar/scripts/cpu-spark.sh",
+    "exec": "/home/nikolas/.config/mango/waybar/cpu-spark.sh",
     "return-type": "json",
-    "interval": 2,
     "format": "<span alpha=\"55%\">cpu</span> {}%",
     "on-click": "/home/nikolas/.config/mango/eww/scripts/popup.sh system",
     "on-click-right": "kitty --class=com.floating.tui -o remember_window_size=no -o initial_window_width=90c -o initial_window_height=36c btop"
@@ -129,7 +128,7 @@
     },
     "tooltip": true,
     "on-click": "/home/nikolas/.config/mango/eww/scripts/popup.sh wifi",
-    "on-click-middle": "kitty --class=com.floating.tui -o remember_window_size=no -o initial_window_width=90c -o initial_window_height=30c -o window_padding_width=0 impala > /dev/null 2>&1"
+    "on-click-middle": "/home/nikolas/.config/mango/eww/scripts/wifi.sh impala"
   },
   "custom/netwatch": {
     "exec": "/home/nikolas/.config/mango/scripts/netwatch",

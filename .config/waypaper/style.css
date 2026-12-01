@@ -1,0 +1,73 @@
+/* waypaper: same look as the rest of the setup (like gtk-3.0/thunar.css)
+   terminal font, square corners, flat buttons with the accent on hover;
+   colors come from gtk-3.0/colors.css (wallust + the theme picker), so they follow the theme.
+   loaded by waypaper itself: "stylesheet" in config.ini points here */
+
+/* terminal font everywhere; fontset changes the family and the size */
+* {
+  font-family: "DepartureMono Nerd Font";
+  font-size: 22px;
+  font-weight: normal;   /* the gtk theme makes button labels bold; the bar and popups are not */
+}
+
+/* square corners, like the windows, bar and popups */
+* {
+  border-radius: 0;
+  -gtk-outline-radius: 0;
+}
+
+/* flat buttons (top row, dropdowns, thumbnails): no box, the text takes the accent on hover */
+button,
+button:hover,
+button:active,
+button:checked,
+button:focus {
+  background: none;
+  border: none;
+  box-shadow: none;
+  text-shadow: none;
+}
+button:hover,
+button:hover label,
+button:hover arrow {
+  color: @accent_bg_color;
+}
+
+/* the selected wallpaper (keyboard focus): a square accent frame, no lighter box behind it,
+   like the selection in fuzzel */
+button:focus {
+  outline: 2px solid @accent_bg_color;
+  outline-offset: 2px;
+}
+flowboxchild:selected {
+  background: none;
+  outline: 2px solid @accent_bg_color;
+}
+
+/* text fields (search, duration, angle, fps, steps): flat, a dim line under them so they read as fields,
+   the accent line while typing; wide enough for "duration" at this font size */
+entry {
+  background-color: transparent;
+  border: none;
+  border-bottom: 1px solid alpha(@window_fg_color, 0.25);
+  box-shadow: none;
+  min-width: 120px;
+}
+entry:focus {
+  border-bottom-color: @accent_bg_color;
+}
+
+/* dropdown menus: square, a solid accent behind the hovered item */
+menu,
+.menu,
+.context-menu,
+popover,
+popover.background {
+  border-radius: 0;
+  box-shadow: none;
+}
+menu menuitem:hover,
+.menu menuitem:hover {
+  background-color: @accent_bg_color;
+  color: @accent_fg_color;
+}

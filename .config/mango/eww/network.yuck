@@ -1,5 +1,5 @@
 ;; wifi / ethernet popup (scripts/popup.sh wifi), included at the end of eww.yuck
-;; top to bottom: title, ── connection ── (ip, speeds, latency, mtr), ── networks ── and scan (wifi only), ── vpn ──, buttons
+;; top to bottom: title, ── connection ── (ip, speeds, latency, mtr), ── networks ── and scan (wifi on), ── vpn ──, buttons
 ;; separators look like the audio popup's (class audio-title, cut at 42 characters)
 
 ;; vpn state (scripts/vpn.sh), polled only while the popup is open (wifi_open)
@@ -33,11 +33,11 @@
         (button :class "btn"
                 :onclick "~/.config/mango/eww/scripts/popup.sh close; setsid -f kitty --class=com.floating.tui -o remember_window_size=no -o initial_window_width=100c -o initial_window_height=30c -o window_padding_width=0 mtr 1.1.1.1 >/dev/null 2>&1"
                 "mtr")))
-    ;; wifi only: the networks around, then a scan button under the list (on the left)
+    ;; wifi on (also next to a cable, so it can be seen and left): the networks around, then a scan button under the list
     (label :class "key audio-title" :xalign 0 :limit-width 42 :show-truncated false
-           :visible {wifi.powered && !eth.connected}
+           :visible {wifi.powered}
            :text "── networks ──────────────────────────────────────────────────")
-    (box :orientation "v" :space-evenly false :visible {wifi.powered && !eth.connected}
+    (box :orientation "v" :space-evenly false :visible {wifi.powered}
       ;; the for gets a box of its own: eww re-adds its items at the end of their box when the list changes,
       ;; so next to the scan button they would end up below it
       (box :orientation "v" :space-evenly false
@@ -58,13 +58,14 @@
       (button :class "btn" :halign "start" :visible {vpn.state == "connected"}
               :onclick "~/.config/mango/eww/scripts/vpn.sh app"
         (label :xalign 0 :text "${vpn.provider}  ${vpn.location}")))
-    ;; buttons: disconnect only on wifi (the popup scans by itself when it opens); "wifi on" / "wifi off" shows the state and toggles it
+    ;; buttons: disconnect while on a wifi network (the popup scans by itself when it opens); "wifi on" / "wifi off" shows the state and toggles it
     (box :class "controls" :orientation "h" :space-evenly false :spacing 14 :halign "center"
       (button :class {wifi.powered ? "btn active" : "btn"}
               :onclick "setsid -f ~/.config/mango/eww/scripts/wifi.sh power"
               {wifi.powered ? "wifi on" : "wifi off"})
-      (button :class "btn" :visible {wifi.ssid != "" && !eth.connected}
-              :onclick "setsid -f ~/.config/mango/eww/scripts/wifi.sh disconnect" "disconnect")
+      (button :class "btn" :visible {wifi.ssid != ""}
+              :onclick "setsid -f ~/.config/mango/eww/scripts/wifi.sh disconnect"
+              {eth.connected ? "disconnect wifi" : "disconnect"})
       (button :class "btn"
-              :onclick "~/.config/mango/eww/scripts/popup.sh close; setsid -f kitty --class=com.floating.tui -o remember_window_size=no -o initial_window_width=90c -o initial_window_height=30c -o window_padding_width=0 impala >/dev/null 2>&1"
+              :onclick "~/.config/mango/eww/scripts/popup.sh close; setsid -f ~/.config/mango/eww/scripts/wifi.sh impala >/dev/null 2>&1"
               "impala"))))

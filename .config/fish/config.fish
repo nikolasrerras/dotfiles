@@ -8,16 +8,8 @@ source /usr/share/cachyos-fish-config/cachyos-config.fish
 zoxide init fish | source
 
 # ── fastfetch greeting ──────────────────────────────────────────────
-# Overrides the CachyOS greeting (must stay below its `source` line).
-# Uses the small logo in narrow windows, and redraws once the window
-# gets its final size (niri resizes new windows right after they open).
-
-
-
-
-
-
-# no fastfetch inside tmux (niri dropdown) or with NO_FASTFETCH set (mango dropdown)
+# The CachyOS config above shows fastfetch as the greeting.
+# No fastfetch inside tmux or with NO_FASTFETCH set (the dropdown terminal scratchpad).
 if set -q TMUX; or set -q NO_FASTFETCH
     function fish_greeting; end
 end

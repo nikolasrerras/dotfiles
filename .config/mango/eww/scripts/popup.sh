@@ -28,3 +28,5 @@ for w in $(eww active-windows | cut -d: -f1); do [[ $w == osd ]] || eww close "$
 out=$("$HOME/.config/mango/scripts/focused-output" --eww)
 eww open "$win" ${out:+--screen "$out"} 2>/dev/null || eww open "$win"
 eww open backdrop ${out:+--screen "$out"} 2>/dev/null || eww open backdrop  # transparent layer behind the popup: a click outside closes it
+# the system popup refreshes itself every 2s while it stays open
+if [[ $win == system ]]; then setsid -f "$dir/sys.sh" watch >/dev/null 2>&1; fi

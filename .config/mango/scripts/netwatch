@@ -23,6 +23,7 @@ jitter_ms=50     # average change between consecutive pings above this: jitter
 samples=()       # latency in ms per ping, "x" for a lost one (last `window`)
 history=()       # latency of answered pings (last `base_window`), for normal
 last=""
+lost_seq=""     # icmp_seq of the last ping counted as lost
 
 # print the waybar json only when it changes (compared before jq, so a clean line costs no forks)
 emit() {
@@ -98,9 +99,16 @@ while true; do
     if [[ $line =~ time=([0-9]+) ]]; then
       push "${BASH_REMATCH[1]}"
       evaluate
-    elif [[ $line == "no answer yet"* ]]; then
-      push x
-      evaluate
+    elif [[ $line == "no answer yet"* || $line == *Unreachable* || $line == *"Time to live exceeded"* ]]; then
+      # no answer, or the router answers right away that it cannot get there (line down behind it):
+      # both count as a lost ping; a sequence already counted is skipped, in case ping reports it twice
+      seq=""
+      [[ $line =~ icmp_seq=([0-9]+) ]] && seq=${BASH_REMATCH[1]}
+      if [[ -z $seq || $seq != "$lost_seq" ]]; then
+        lost_seq=$seq
+        push x
+        evaluate
+      fi
     fi
   done
   exec 3<&-
@@ -109,5 +117,6 @@ while true; do
   emit "󰤭 offline" "offline" "cannot reach $target"
   samples=()
   history=()
+  lost_seq=""
   sleep 5
 done
