@@ -213,20 +213,16 @@ exec_once = [
 "SUPER+b" = "spawn,brave-origin"
 "SUPER+SHIFT+b" = "spawn,/home/nikolas/.config/mango/scripts/brave-private"  # separate always-private profile that never shows media in waybar
 "SUPER+d" = "spawn,discord"
-"SUPER+m" = "spawn,/home/nikolas/.config/mango/scripts/scratchpad spotify"  # spotify scratchpad: show / hide on any monitor, start it if needed
 "SUPER+n" = "spawn,kitty nvim"
 "SUPER+SHIFT+n" = "spawn,zeditor"
 "SUPER+s" = "spawn,steam"  # open steam (already running in the tray, so this just shows the window)
 "SUPER+e" = "spawn,thunar"  # file manager (thunar)
-"SUPER+CTRL+n" = "spawn,/home/nikolas/.config/mango/scripts/scratchpad notes"  # notes scratchpad: ~/Documents/notes.md in nvim, saves itself
-"SUPER+SHIFT+e" = "spawn,/home/nikolas/.config/mango/scripts/scratchpad files"  # yazi scratchpad: show / hide on any monitor, remembers the folder
 "SUPER+XF86AudioMute" = "spawn,/home/nikolas/.config/mango/scripts/scratchpad mixer"  # super + knob press: wiremix scratchpad (knob alone still mutes)
 
 # my scripts (same keys as niri; mango copies where needed)
 "SUPER+Escape" = "spawn,/home/nikolas/.config/mango/scripts/powermenu"  # mango copy
 "SUPER+CTRL+v" = "spawn,/home/nikolas/.local/bin/clipboard"
 "SUPER+slash" = "spawn,/home/nikolas/.config/mango/scripts/keys"  # mango version, reads this file
-"SUPER+SHIFT+Return" = "spawn,/home/nikolas/.config/mango/scripts/scratchpad dropdown"  # dropdown terminal scratchpad (kitty stays open, so no tmux)
 "SUPER+t" = "spawn,/home/nikolas/.config/mango/scripts/theme"  # mango copy
 
 # screenshots (same as niri; mango copy of shot)
@@ -235,10 +231,6 @@ exec_once = [
 "ALT+Print" = "spawn,/home/nikolas/.config/mango/scripts/shot window"
 "SHIFT+Print" = "spawn,/home/nikolas/.config/mango/scripts/shot ocr"  # select an area, its text goes to the clipboard
 # recording (scripts/record, gpu-screen-recorder): the same key starts and stops
-"SUPER+F11" = "spawn,/home/nikolas/.config/mango/scripts/record clip"  # short clip of a region as a gif, copied as a file
-"SUPER+SHIFT+F11" = "spawn,/home/nikolas/.config/mango/scripts/record screen"  # record the monitor under the pointer
-"SUPER+CTRL+F11" = "spawn,/home/nikolas/.config/mango/scripts/record replay"  # replay buffer on / off, keeps the last 30s in ram
-"SUPER+CTRL+SHIFT+F11" = "spawn,/home/nikolas/.config/mango/scripts/record save"  # save the last 30s of the replay buffer
 
 # volume and media keys (same as niri; volume.sh is the mango copy)
 "none+XF86AudioRaiseVolume" = "spawn,/home/nikolas/.config/mango/eww/scripts/volume.sh up"
@@ -252,9 +244,6 @@ exec_once = [
 
 # exit (quit moved off SUPER+m, which now opens spotify; same key as niri)
 "CTRL+ALT+Delete" = "quit"
-"SUPER+q" = "smartkillclient,"  # close; a window on several tags only leaves the current one
-"SUPER+CTRL+SHIFT+q" = "killclient,force"  # force-kill the focused app when it hangs (SIGKILL)
-"SUPER+SHIFT+q" = "killclient,"  # close the window everywhere, even if it is on several tags
 
 # switch window focus
 "SUPER+Tab" = "focusstack,next"  # next window of the tag (mango default)
@@ -278,11 +267,8 @@ exec_once = [
 "SUPER+CTRL+l" = "move_client,right"
 
 # switch window status
-"SUPER+g" = "toggleglobal,"
-"ALT+Tab" = "togglejump,"
-"SUPER+v" = "togglefloating,"  # niri: Mod+V
-"SUPER+f" = "togglemaximizescreen,"  # niri: Mod+F maximize-column
-"SUPER+SHIFT+f" = "togglefullscreen,"  # niri: Mod+Shift+F
+"ALT+Tab" = "toggleworkspaceoverview,occupied"  # overview of the tags, drag windows between them
+"ALT+grave" = "togglejump,"  # jump overview: pick a window to jump to it
 "SUPER+o" = "toggleoverview"  # overview (niri: Mod+O)
 "SUPER+w" = "spawn,/home/nikolas/.config/mango/scripts/layout-menu"  # layout menu (niri: Mod+W tabbed column)
 "SUPER+SHIFT+I" = "restore_minimized"
@@ -395,6 +381,24 @@ exec_once = [
 "CTRL+ALT+Down" = "resizewin,+0,+50"
 "CTRL+ALT+Left" = "resizewin,-50,+0"
 "CTRL+ALT+Right" = "resizewin,+50,+0"
+
+[bind.default.norepeat]
+# fire once per press: holding the key does not repeat (mango 0.19)
+"SUPER+m" = "spawn,/home/nikolas/.config/mango/scripts/scratchpad spotify"  # spotify scratchpad: show / hide on any monitor, start it if needed
+"SUPER+CTRL+n" = "spawn,/home/nikolas/.config/mango/scripts/scratchpad notes"  # notes scratchpad: ~/Documents/notes.md in nvim, saves itself
+"SUPER+SHIFT+e" = "spawn,/home/nikolas/.config/mango/scripts/scratchpad files"  # yazi scratchpad: show / hide on any monitor, remembers the folder
+"SUPER+SHIFT+Return" = "spawn,/home/nikolas/.config/mango/scripts/scratchpad dropdown"  # dropdown terminal scratchpad (kitty stays open, so no tmux)
+"SUPER+F11" = "spawn,/home/nikolas/.config/mango/scripts/record clip"  # short clip of a region as a gif, copied as a file
+"SUPER+SHIFT+F11" = "spawn,/home/nikolas/.config/mango/scripts/record screen"  # record the monitor under the pointer
+"SUPER+CTRL+F11" = "spawn,/home/nikolas/.config/mango/scripts/record replay"  # replay buffer on / off, keeps the last 30s in ram
+"SUPER+CTRL+SHIFT+F11" = "spawn,/home/nikolas/.config/mango/scripts/record save"  # save the last 30s of the replay buffer
+"SUPER+q" = "smartkillclient,"  # close; a window on several tags only leaves the current one
+"SUPER+CTRL+SHIFT+q" = "killclient,force"  # force-kill the focused app when it hangs (SIGKILL)
+"SUPER+SHIFT+q" = "killclient,"  # close the window everywhere, even if it is on several tags
+"SUPER+g" = "toggleglobal,"
+"SUPER+v" = "togglefloating,"  # niri: Mod+V
+"SUPER+f" = "togglemaximizescreen,"  # niri: Mod+F maximize-column
+"SUPER+SHIFT+f" = "togglefullscreen,"  # niri: Mod+Shift+F
 
 [mousebind.default]
 
@@ -542,9 +546,11 @@ layer_name = "selection"
 no_animation = 1
 no_blur = 1
 
-# steam games: allow tearing (sent to the screen as soon as they are ready)
+# games (steam, also when run through gamescope): own tag on the main monitor, tearing allowed
 [[rule.window_rule]]
-app_id = "^steam_app_"
+app_id = "^(steam_app_|gamescope$)"
+monitor = "DP-1"
+tags = 9
 force_tearing = 1
 
 # spotify: named scratchpad on SUPER+m, floating in the middle
@@ -588,3 +594,4 @@ app_id = "(?i)^waypaper$"
 is_floating = 1
 width = 1272
 height = 695
+
