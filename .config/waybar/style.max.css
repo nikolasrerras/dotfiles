@@ -1,0 +1,7 @@
+/* full waybar layout: same style as the minimal one, plus dim separators between the groups */
+@import "/home/nikolas/.config/waybar/style.css";
+
+#custom-sep {
+    color: @color8;
+    padding: 0 4px;
+}
