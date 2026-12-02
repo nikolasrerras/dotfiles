@@ -67,5 +67,5 @@
               :onclick "setsid -f ~/.config/mango/eww/scripts/wifi.sh disconnect"
               {eth.connected ? "disconnect wifi" : "disconnect"})
       (button :class "btn"
-              :onclick "~/.config/mango/eww/scripts/popup.sh close; setsid -f ~/.config/mango/eww/scripts/wifi.sh impala >/dev/null 2>&1"
-              "impala"))))
+              :onclick "~/.config/mango/eww/scripts/popup.sh close; setsid -f ~/.config/mango/eww/scripts/wifi.sh tui >/dev/null 2>&1"
+              "wlctl"))))

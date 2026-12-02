@@ -8,7 +8,7 @@ eww() { command eww -c "$HOME/.config/mango/eww" "$@"; }
 #   wifi.sh power            turn wifi on / off
 #   wifi.sh connect <b64>    connect to a network (name is base64, so any name is safe)
 #   wifi.sh disconnect       disconnect
-#   wifi.sh impala           open impala in a floating terminal (turns wifi on first if it is off)
+#   wifi.sh tui              open wlctl, the wifi TUI, in a floating terminal (turns wifi on first if it is off)
 #
 # Everything goes through NetworkManager (nmcli), which runs wifi here with iwd underneath:
 # a disconnect done behind its back gets undone by its autoconnect, and "nmcli device disconnect"
@@ -131,9 +131,10 @@ case "${1:-}" in
       ask device wifi connect "$name" ifname "$IFACE"
     fi ;;
   disconnect) nmcli device disconnect "$IFACE" >/dev/null 2>&1; sleep 1; refresh ;;
-  impala)
-    # impala talks to iwd directly. "wifi off" here is NetworkManager's radio switch, which soft-blocks the
-    # card (rfkill), and impala then cannot start: turn wifi on first (no sudo needed through nmcli)
+  tui)
+    # wlctl: impala's look on top of NetworkManager, so it sees the same networks and passwords as this popup.
+    # "wifi off" here is NetworkManager's radio switch, which soft-blocks the card (rfkill):
+    # turn wifi on first, so the TUI opens on a usable card (no sudo needed through nmcli)
     if [[ $(nmcli radio wifi 2>/dev/null) != enabled ]]; then
       nmcli radio wifi on
       # wait (at most 5s) until the card is usable again
@@ -143,9 +144,9 @@ case "${1:-}" in
       done
       sleep 0.5
     fi
-    # if impala fails anyway, keep the window open so its message can be read
+    # if wlctl fails, keep the window open so its message can be read
     setsid -f kitty --class=com.floating.tui -o remember_window_size=no -o initial_window_width=90c \
       -o initial_window_height=30c -o window_padding_width=0 \
-      sh -c 'impala || { echo; echo "press enter to close"; read -r _; }' >/dev/null 2>&1 ;;
+      sh -c 'wlctl || { echo; echo "press enter to close"; read -r _; }' >/dev/null 2>&1 ;;
   *) sed -n '4,16p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac

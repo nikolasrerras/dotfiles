@@ -128,7 +128,7 @@
     },
     "tooltip": true,
     "on-click": "/home/nikolas/.config/mango/eww/scripts/popup.sh wifi",
-    "on-click-middle": "/home/nikolas/.config/mango/eww/scripts/wifi.sh impala"
+    "on-click-middle": "/home/nikolas/.config/mango/eww/scripts/wifi.sh tui"
   },
   "custom/netwatch": {
     "exec": "/home/nikolas/.config/mango/scripts/netwatch",

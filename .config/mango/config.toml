@@ -512,7 +512,7 @@ is_open_silent = 1
 offset_x = 100
 offset_y = -100
 
-# floating TUIs: impala, bluetui, btop, keys, theme, clipboard (wiremix has its own scratchpad rule)
+# floating TUIs: wlctl, bluetui, btop, keys, theme, clipboard (wiremix has its own scratchpad rule)
 [[rule.window_rule]]
 app_id = "com.floating.tui"
 is_floating = 1
