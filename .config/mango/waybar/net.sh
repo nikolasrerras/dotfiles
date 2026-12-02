@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Network status for waybar (mango copy of ~/.config/waybar/scripts/wifi.sh):
+# Network status for waybar (mango):
 # ethernet when a cable is connected, otherwise the Wi-Fi signal from NetworkManager
 
 eth=$(nmcli -t -f DEVICE,TYPE,STATE device 2>/dev/null | awk -F: '$2 == "ethernet" && $3 == "connected" {print $1; exit}')

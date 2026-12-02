@@ -1,4 +1,4 @@
-;; mango copy of ~/.config/eww/eww.yuck: scripts and eww calls point to ~/.config/mango/eww, logout quits mango
+;; eww config of the mango setup: scripts and eww calls point to ~/.config/mango/eww, logout quits mango
 ;; ─────────────────────────────────────────────
 ;;  Media player popup, terminal style
 ;;  (opened from the waybar music module)

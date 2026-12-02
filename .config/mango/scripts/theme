@@ -471,7 +471,7 @@ EOF
     else
       echo "@define-color bar_bg @background;"
     fi
-  } >"$HOME/.config/waybar/accent.css"
+  } >"$HOME/.config/mango/waybar/accent.css"
 
   # eww popups: colors.scss next to the mango eww.scss (also read by its cal.sh and sys.sh)
   local ewwc="$HOME/.config/mango/eww/colors.scss"

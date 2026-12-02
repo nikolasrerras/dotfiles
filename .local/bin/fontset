@@ -19,8 +19,8 @@ esac
 # kitty
 sed -i -e "s/^font_family .*/font_family      family=\"$kfam\"/" -e "s/^font_size .*/font_size $kpt/" "$C/kitty/kitty.conf"
 
-# waybar (mango's waybar style imports this one)
-sed -i -e "s/font-family: \"[^\"]*\"/font-family: \"$css\"/" -e "s/font-size: [0-9.]*px/font-size: ${bar}px/g" "$C/waybar/style.css"
+# waybar (base.css, imported by the mango bar style)
+sed -i -e "s/font-family: \"[^\"]*\"/font-family: \"$css\"/" -e "s/font-size: [0-9.]*px/font-size: ${bar}px/g" "$C/mango/waybar/base.css"
 
 # eww (mango): normal text, then the big media buttons and the OSD
 s="$C/mango/eww/eww.scss"

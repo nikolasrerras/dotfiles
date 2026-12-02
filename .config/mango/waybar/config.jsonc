@@ -95,7 +95,7 @@
   },
   "custom/gpu": {
     "interval": 2,
-    "exec": "/home/nikolas/.config/waybar/scripts/gpu.sh",
+    "exec": "/home/nikolas/.config/mango/waybar/gpu.sh",
     "format": "<span alpha=\"55%\">gpu</span> {}%",
     "on-click": "/home/nikolas/.config/mango/eww/scripts/popup.sh system",
     "return-type": "json",

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # music-scroll.sh — waybar music module: "title — artist", scrolling back and forth.
-# mango copy of ~/.config/waybar/scripts/music-scroll.sh (the niri one stays as it is)
+# started by the mango waybar (custom/music)
 #
 #   WIDTH   visible characters of the text      (default 20)
 #   STEP    seconds between scroll steps        (default 0.3)

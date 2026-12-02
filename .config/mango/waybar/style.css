@@ -1,5 +1,5 @@
-/* mango copy: the original waybar style plus the fixed-tags rule */
-@import url("file:///home/nikolas/.config/waybar/style.css");
+/* mango bar style: base.css (the main style) plus the mango-only rules below */
+@import url("file:///home/nikolas/.config/mango/waybar/base.css");
 
 /* tags 1-5 are always shown; tags 6-9 only when they hold windows (or are active) */
 /* the label needs its own rule: the main style sets the font size on every element */
