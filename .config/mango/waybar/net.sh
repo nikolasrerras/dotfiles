@@ -9,13 +9,15 @@ if [[ -n $eth ]]; then
   exit 0
 fi
 
-line=$(nmcli -t -f IN-USE,SIGNAL,SSID,FREQ device wifi list --rescan no 2>/dev/null | grep '^\*' | head -1)
+line=$(nmcli -t -f IN-USE,SIGNAL,FREQ,SSID device wifi list --rescan no 2>/dev/null | grep '^\*' | head -1)
 if [[ -z $line ]]; then
   jq -nc '{text: "off", alt: "disconnected", class: "disconnected", tooltip: "Disconnected"}'
   exit 0
 fi
 
-IFS=: read -r _ signal ssid freq <<<"$line"
+# SSID last: it is the only field that can contain ":" (nmcli -t writes it as "\:")
+IFS=: read -r _ signal freq ssid <<<"$line"
+ssid=${ssid//\\:/:}
 # five signal levels, matching the five wifi icons
 level=$(( signal * 5 / 101 ))
 jq -nc --arg ssid "$ssid" --arg freq "$freq" --argjson s "$signal" --argjson l "$level" '{text: "\($s)%", alt: "wifi-\($l)", class: "connected", tooltip: "\($ssid)\nSignal \($s)%\n\($freq)"}'

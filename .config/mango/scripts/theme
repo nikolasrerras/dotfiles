@@ -173,8 +173,10 @@ add_recent() {
   [[ $name == "$RANDOM_LABEL" ]] && return
   {
     printf '%s\n' "$name"
-    [[ -f $RECENT ]] && grep -vxF -- "$name" "$RECENT"
+    # no list yet, or no other names in it: not an error (with pipefail it failed the whole theme)
+    [[ -f $RECENT ]] && grep -vxF -- "$name" "$RECENT" || true
   } | head -n "$RECENT_MAX" >"$RECENT.tmp" && mv "$RECENT.tmp" "$RECENT"
+  return 0   # the recent list is only a convenience: never let it stop the theme from finishing
 }
 
 fav_themes() { [[ ! -f $FAV ]] || cat "$FAV"; }   # succeeds with no file yet, so toggle_fav can save
@@ -607,13 +609,13 @@ finish_theme() {
 
 apply_theme() {
   local name="$1" cs
-  printf '%s\n' "$name" >"$STATE_DIR/current"   # read by neovim
   cs=$(custom_scheme "$name")
   if [[ -n $cs ]]; then
     wallust cs "$cs" -q -s >/dev/null || { echo "wallust failed with $cs" >&2; return 1; }
   else
     wallust theme "$name" -q -s >/dev/null || { echo "Theme not found: $name" >&2; return 1; }
   fi
+  printf '%s\n' "$name" >"$STATE_DIR/current"   # read by neovim; only once wallust worked
   add_recent "$name"
 }
 

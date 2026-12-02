@@ -11,7 +11,7 @@ case "$1" in
 esac
 arg="toggle_named_scratchpad,$app,$title,$cmd"
 here=$(mmsg get all-monitors | jq -r "(.monitors // .)[] | select(.active) | .name")
-there=$(mmsg get all-clients | jq -r --arg a "$app" --arg t "$title" ".clients[] | select(.appid == \$a and (\$t == \"none\" or .title == \$t) and .is_visible) | .monitor" | head -n 1)
+there=$(mmsg get all-clients | jq -r --arg a "$app" --arg t "$title" ".clients[] | select(((.appid // \"\") | ascii_downcase) == \$a and (\$t == \"none\" or .title == \$t) and .is_visible) | .monitor" | head -n 1)
 if [ -n "$there" ] && [ "$there" != "$here" ]; then
   mmsg dispatch "focusmon,$there"
   mmsg dispatch "$arg"
