@@ -10,3 +10,13 @@
 node_modules
 __pycache__
 .venv
+Cache
+Code Cache
+GPUCache
+GrShaderCache
+ShaderCache
+DawnGraphiteCache
+DawnWebGPUCache
+CachedData
+Service Worker/CacheStorage
+Service Worker/ScriptCache
