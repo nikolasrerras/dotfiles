@@ -1,0 +1,12 @@
+[Unit]
+Description=monthly restic check of the backup
+
+[Timer]
+# on the 1st of the month at 12:00, away from the nightly backup (both cannot hold the repository at once);
+# if the pc was off then, it runs at the next start
+OnCalendar=*-*-01 12:00
+Persistent=true
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target

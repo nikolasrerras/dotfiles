@@ -1,5 +1,25 @@
 /home/nikolas/.cache
-/home/nikolas/.local/share/Steam
+# Steam: the games, their shaders and the client itself come back by downloading them;
+# kept: userdata (local saves, screenshots, settings) and each Proton prefix's user folder
+# (compatdata/<id>/pfx/drive_c/users: the saves of games without Steam Cloud)
+/home/nikolas/.local/share/Steam/steamapps/common
+/home/nikolas/.local/share/Steam/steamapps/shadercache
+/home/nikolas/.local/share/Steam/steamapps/downloading
+/home/nikolas/.local/share/Steam/steamapps/temp
+/home/nikolas/.local/share/Steam/steamapps/compatdata/*/pfx/drive_c/windows
+/home/nikolas/.local/share/Steam/compatibilitytools.d
+/home/nikolas/.local/share/Steam/steamrt32
+/home/nikolas/.local/share/Steam/steamrt64
+/home/nikolas/.local/share/Steam/ubuntu12_32
+/home/nikolas/.local/share/Steam/ubuntu12_64
+/home/nikolas/.local/share/Steam/linux32
+/home/nikolas/.local/share/Steam/linux64
+/home/nikolas/.local/share/Steam/package
+/home/nikolas/.local/share/Steam/appcache
+/home/nikolas/.local/share/Steam/depotcache
+/home/nikolas/.local/share/Steam/logs
+/home/nikolas/.local/share/Steam/steamui
+/home/nikolas/.local/share/Steam/clientui
 /home/nikolas/.local/share/Trash
 /home/nikolas/.local/share/baloo
 /home/nikolas/.local/share/umu
