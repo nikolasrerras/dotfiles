@@ -21,11 +21,12 @@ default-timeout=6000
 ignore-timeout=1
 max-visible=3
 group-by=app-name
-max-history=0
-history=0
+max-history=50
+history=1
 
 on-button-left=invoke-default-action
 on-button-right=dismiss
+on-notify=exec pkill -RTMIN+10 -x waybar
 
 include=~/.config/mako/wallust.conf
 include=~/.config/mako/accent.conf
@@ -42,3 +43,10 @@ format=<span alpha="36000">~/notify ❯ %a (%g)</span>\n<b>%s</b>\n%b
 
 [hidden]
 format=<span alpha="36000">~/notify ❯ +%h more</span>
+
+# do not disturb (notify.sh dnd): only critical notifications show; the rest still go to the list
+[mode=do-not-disturb]
+invisible=1
+
+[mode=do-not-disturb urgency=critical]
+invisible=0

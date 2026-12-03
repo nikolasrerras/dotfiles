@@ -122,5 +122,11 @@
 // bigger click area for the bar cells (transparent, the glyphs stay the same)
 .cell { padding: 4px 0; }
 
+// the bar when the player gives no length (or a live stream): dimmed, it cannot seek
+.cells-off { color: $muted; padding: 4px 0; }
+
 // font-specific layout fixes, written by fontset
 @import "font";
+
+// notification center (notify.yuck)
+.notify-list { margin-top: 10px; margin-bottom: 4px; }

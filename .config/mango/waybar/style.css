@@ -28,3 +28,8 @@
 /* recording in red, replay buffer in the theme accent */
 #custom-rec.recording { color: @color1; }
 #custom-rec.replay { color: @accent; }
+
+/* notifications: the bell, dim while do not disturb is on */
+#custom-notify { padding: 0 6px; color: @foreground; }
+*:hover > #custom-notify { color: @accent; }
+#custom-notify.dnd { color: @color8; }

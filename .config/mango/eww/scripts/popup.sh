@@ -22,6 +22,7 @@ case $win in
   audio)    eww update audio="$("$dir/audio.sh")" ;;
   wifi)     eww update wifi="$("$dir/wifi.sh")" wifi_open=true; setsid -f "$dir/wifi.sh" scan >/dev/null 2>&1 ;;
   bluetooth) eww update bluetooth="$("$dir/bluetooth.sh")" ;;
+  notify)   eww update notify="$("$dir/notify.sh")" ;;
 esac
 
 for w in $(eww active-windows | cut -d: -f1); do [[ $w == osd ]] || eww close "$w"; done  # one popup at a time

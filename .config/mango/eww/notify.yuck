@@ -1,0 +1,49 @@
+;; notification center (scripts/popup.sh notify, data from scripts/notify.sh), included at the end of eww.yuck
+;; top: ~/notify ❯ count with clear and dnd on the right (up here so a long list cannot push them off the screen)
+;; below: the notifications, newest first; click shows the whole text, right click removes it, middle click copies it
+
+(defvar notify '{"count":0,"dnd":false,"items":[]}')
+
+(defwidget notify-popup []
+  (box :class "player" :orientation "v" :space-evenly false
+    (box :orientation "h" :space-evenly false
+      (label :class "prompt" :xalign 0 :hexpand true
+             :text "~/notify ❯ ${notify.count == 0 ? 'nothing new' : notify.count + ' new'}")
+      ;; dnd is lit (accent) while it is on; buttons say on/off, open/close and never toggle: eww 0.5 runs onclick on every
+      ;; button press, and a double click is three of them
+      (box :class "controls" :orientation "h" :space-evenly false :spacing 14 :halign "end"
+        (button :class "btn" :visible {notify.count > 0}
+                :onclick "setsid -f ~/.config/mango/eww/scripts/notify.sh clear" "clear")
+        (button :class {notify.dnd ? "btn active" : "btn"}
+                :onclick "setsid -f ~/.config/mango/eww/scripts/notify.sh dnd ${notify.dnd ? 'off' : 'on'}" "dnd")))
+    ;; up to 10 the list just grows; past that it scrolls, so the popup stays on the screen
+    ;; (a scroll always takes its full height, so a short list does not get one)
+    (box :visible {notify.count > 0 && notify.count <= 10} (notify-items))
+    (scroll :visible {notify.count > 10} :vscroll true :hscroll false :height 1100 (notify-items))))
+
+;; the for gets a box of its own: eww re-adds its items at the end of their box when the list changes
+(defwidget notify-items []
+  (box :class "notify-list" :orientation "v" :space-evenly false :spacing 10
+    (for n in {notify.items}
+      ;; closed: one line each, cut with … ; open: the whole text, wrapped (a click on another one closes it)
+      ;; eww 0.5 ellipsizes every label while show-truncated is on, and an ellipsized label never wraps;
+      ;; with it off, limit-width cuts by characters instead, so the open one gets i32 max (no limit)
+      (button :class "btn notify-item"
+              :onclick "setsid -f ~/.config/mango/eww/scripts/notify.sh ${n.open ? 'close' : 'open'} ${n.id}"
+              :onrightclick "setsid -f ~/.config/mango/eww/scripts/notify.sh remove ${n.id}"
+              :onmiddleclick "setsid -f ~/.config/mango/eww/scripts/notify.sh copy ${n.id}"
+        (box :orientation "v" :space-evenly false
+          (label :class "key" :xalign 0 :limit-width 40 :text "${n.time}  ${n.app}")
+          (label :class "title" :xalign 0 :wrap {n.open}
+                 :show-truncated {n.open ? false : true} :limit-width {n.open ? 2147483647 : 40}
+                 :text {n.summary})
+          (label :class "val" :xalign 0 :wrap {n.open}
+                 :show-truncated {n.open ? false : true} :limit-width {n.open ? 2147483647 : 40}
+                 :visible {n.body != ""} :text {n.body}))))))
+
+(defwindow notify
+  :monitor 0
+  :geometry (geometry :x "8px" :y "8px" :width "440px" :anchor "top right")
+  :stacking "overlay" :exclusive false :focusable false
+  (eventbox
+    (notify-popup)))

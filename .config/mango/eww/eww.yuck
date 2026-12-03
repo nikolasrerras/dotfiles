@@ -12,9 +12,9 @@
 (defpoll progress :interval "1s" :run-while media_open :initial '{"pos":"00:00","len":"00:00","lensec":0,"filled":0}'
   "~/.config/mango/eww/scripts/bar.sh")
 (defpoll loop :interval "1s" :run-while media_open :initial "None"
-  "playerctl loop 2>/dev/null || echo None")
+  "playerctl -p playerctld loop 2>/dev/null || echo None")
 (defpoll shuffle :interval "1s" :run-while media_open :initial "Off"
-  "playerctl shuffle 2>/dev/null || echo Off")
+  "playerctl -p playerctld shuffle 2>/dev/null || echo Off")
 
 
 (defwidget row [key value ?cls]
@@ -39,20 +39,27 @@
         (row :key "title  " :value {media.title != "" ? media.title : "nothing playing"} :cls "title")
         (row :key "artist " :value {media.artist != "" ? media.artist : "-"} :cls "artist")
         (row :key "album  " :value {media.album != "" ? media.album : "-"} :cls "album")))
-    (box :class "bar" :orientation "h" :space-evenly false :spacing 8 :halign "center" :visible {media.length > 0 && media.length < 864000}
+    ;; shown for anything playing or paused. Without a length (Zen / Firefox on some pages) or for a live stream
+    ;; (length of 10 days or more) the cells are a plain bar that cannot seek, and the end shows "--:--" or "live".
+    ;; The choice uses progress.lensec (bar.sh, every second), not media.length: Zen sends the length only
+    ;; after the track has started, and media.length keeps the 0 it sent first
+    (box :class "bar" :orientation "h" :space-evenly false :spacing 8 :halign "center" :visible {media.title != "" && media.status != "Stopped"}
       (label :text {progress.pos})
-      (box :orientation "h" :space-evenly false
+      (box :orientation "h" :space-evenly false :visible {progress.lensec <= 0}
         (for i in "[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29]"
-          (button :class "cell" :onclick "playerctl position ${i * progress.lensec / 30}"
+          (label :class "cells-off" :text "░")))
+      (box :orientation "h" :space-evenly false :visible {progress.lensec > 0}
+        (for i in "[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29]"
+          (button :class "cell" :onclick "playerctl -p playerctld position ${i * progress.lensec / 30}"
             "${i < progress.filled ? '█' : '░'}")))
       (label :text {progress.len}))
     (box :class "controls media-controls" :orientation "h" :space-evenly true
       (button :class {shuffle == "On" ? "btn active" : "btn"}
-              :onclick {shuffle == "On" ? "playerctl shuffle Off" : "playerctl shuffle On"} "󰒝")
-      (button :class "btn" :onclick "playerctl previous" "󰒮")
-      (button :class "btn" :onclick "playerctl play-pause"
+              :onclick {shuffle == "On" ? "playerctl -p playerctld shuffle Off" : "playerctl -p playerctld shuffle On"} "󰒝")
+      (button :class "btn" :onclick "playerctl -p playerctld previous" "󰒮")
+      (button :class "btn" :onclick "playerctl -p playerctld play-pause"
               {media.status == "Playing" ? "󰏤" : "󰐊"})
-      (button :class "btn" :onclick "playerctl next" "󰒭")
+      (button :class "btn" :onclick "playerctl -p playerctld next" "󰒭")
       (button :class {loop != "None" ? "btn active" : "btn"}
               :onclick "~/.config/mango/eww/scripts/loop.sh"
               {loop == "Track" ? "󰑘" : (loop == "Playlist" ? "󰑖" : "󰑗")}))))
@@ -282,3 +289,6 @@
 
 ;; wifi / ethernet popup with speeds and vpn
 (include "./network.yuck")
+
+;; notification center
+(include "./notify.yuck")
