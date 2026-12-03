@@ -19,6 +19,7 @@ cleared="$run/notify-cleared"    # "<mako pid> <highest id that was cleared>"
 hidden="$run/notify-hidden"      # "<mako pid> <id>", one line per notification taken off the list
 opened="$run/notify-open"        # "<mako pid> <id>" of the one shown whole
 max_items=50                     # as many as mako keeps (max-history in mako/config); the popup scrolls past 10
+ignore='["satty"]'               # apps left out of the list and the count (satty: "copied to clipboard" after every screenshot)
 
 # waybar and the popup can call this at the same moment: one at a time
 exec 9>"$run/notify.lock"
@@ -29,7 +30,7 @@ pid=$(pgrep -xo mako)
 # every notification mako knows, on screen and in the history, as one json array
 all() {
   { makoctl list -j 2>/dev/null || echo '[]'; makoctl history -j 2>/dev/null || echo '[]'; } |
-    jq -s 'map(arrays) | add // [] | unique_by(.id)'
+    jq -s --argjson ignore "$ignore" 'map(arrays) | add // [] | unique_by(.id) | map(select(.app_name | IN($ignore[]) | not))'
 }
 
 # keep the first-seen time of every notification that still exists, add the new ones
@@ -102,12 +103,23 @@ bar() {
 # the bell at once, and the popup if it is open
 # the new state is read while this still holds the lock: the bell's own run (from the signal) waits for it,
 # instead of both rewriting the seen file at the same moment
+# refresh reopen: also open the popup again, when a notification opens or closes: the window takes a second or two
+# to follow its new height and cuts off the bottom meanwhile; opened again, it has the right height at once
 refresh() {
   local s
   s=$(state)
   flock -u 9
   pkill -RTMIN+10 -x waybar
-  if eww active-windows 2>/dev/null | grep -q '^notify'; then eww update notify="$s"; fi
+  if eww active-windows 2>/dev/null | grep -q '^notify'; then
+    eww update notify="$s"
+    if [[ ${1:-} == reopen ]]; then
+      # on the same monitor as before (the click was there, so it has the focus); the backdrop stays open
+      local out
+      out=$("$HOME/.config/mango/scripts/focused-output" --eww)
+      eww close notify
+      eww open notify ${out:+--screen "$out"} 2>/dev/null || eww open notify
+    fi
+  fi
   return 0
 }
 
@@ -121,10 +133,10 @@ case "${1:-}" in
   open)
     [[ ${2:-} =~ ^[0-9]+$ ]] || exit 1
     echo "$pid $2" >"$opened"
-    refresh ;;
+    refresh reopen ;;
   close)
     rm -f "$opened"
-    refresh ;;
+    refresh reopen ;;
   remove)
     [[ ${2:-} =~ ^[0-9]+$ ]] || exit 1
     echo "$pid $2" >>"$hidden"

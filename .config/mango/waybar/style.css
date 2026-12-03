@@ -33,3 +33,7 @@
 #custom-notify { padding: 0 6px; color: @foreground; }
 *:hover > #custom-notify { color: @accent; }
 #custom-notify.dnd { color: @color8; }
+
+/* cpu: yellow under heavy load or warm, red near the limit (class from cpu-spark.sh: 60% / 80°C, 85% / 90°C) */
+#custom-cpu.mid { color: @color3; }
+#custom-cpu.high { color: @color1; }

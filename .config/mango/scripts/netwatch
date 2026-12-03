@@ -9,6 +9,8 @@
 #   󰔟 jitter 70 ms   latency jumps around: average change between pings above jitter_ms
 #   󰔟 180 ms         average above normal + lag_extra, or a recent spike above normal + spike_extra
 # with the mullvad vpn on, the pings go through the vpn
+# while something downloads or uploads fast (a game, over busy_mb a second), the router's queue fills and latency
+# jumps on its own: the lag warnings (slow, jitter, ms) stay off then and for `window` seconds after; loss still shows
 
 target="1.1.1.1"
 window=10        # pings looked at for loss, average, jitter
@@ -19,11 +21,18 @@ spike_extra=200  # one recent ping this far above normal counts as a spike
 spike_last=5     # how many of the latest pings are checked for spikes
 slow_ms=200      # normal itself above this: the whole line is slow
 jitter_ms=50     # average change between consecutive pings above this: jitter
+busy_mb=3        # MB a second in + out through the pings' interface above this: the line is busy
 
 samples=()       # latency in ms per ping, "x" for a lost one (last `window`)
 history=()       # latency of answered pings (last `base_window`), for normal
 last=""
 lost_seq=""     # icmp_seq of the last ping counted as lost
+iface=""         # interface the pings go out of (the vpn's while it is on)
+busy=0           # 1 while the line is busy or was busy in the last `window` seconds
+quiet_until=0    # until when (µs) busy stays 1
+prev_bytes=""    # in + out bytes of iface at the last ping, and when (µs)
+prev_t=0
+pings=0          # since iface was last looked up
 
 # print the waybar json only when it changes (compared before jq, so a clean line costs no forks)
 emit() {
@@ -33,10 +42,37 @@ emit() {
   jq -nc --arg t "$1" --arg c "$2" --arg tt "$3" '{text: $t, class: $c, tooltip: $tt}'
 }
 
+# the interface the pings go out of; looked up when ping starts and every minute (the vpn can come and go)
+find_iface() {
+  iface=""
+  [[ $(ip route get "$target" 2>/dev/null) =~ dev\ ([^ ]+) ]] && iface=${BASH_REMATCH[1]}
+  prev_bytes=""
+  pings=0
+}
+
+# busy=1 when more than busy_mb a second went through iface since the last ping, and for `window` seconds after
+# (until the pings from the busy time have left the window); no forks: two reads from /sys per ping
+check_busy() {
+  local rx tx now bytes
+  (( ++pings >= 60 )) && find_iface
+  now=${EPOCHREALTIME//[.,]/}   # µs; the decimal mark follows the locale
+  if [[ -n $iface ]] && read -r rx 2>/dev/null <"/sys/class/net/$iface/statistics/rx_bytes" \
+                     && read -r tx 2>/dev/null <"/sys/class/net/$iface/statistics/tx_bytes"; then
+    bytes=$(( rx + tx ))
+    if [[ -n $prev_bytes ]] && (( now > prev_t && (bytes - prev_bytes) * 1000000 / (now - prev_t) > busy_mb * 1000000 )); then
+      quiet_until=$(( now + window * 1000000 ))
+    fi
+    prev_bytes=$bytes
+    prev_t=$now
+  fi
+  (( now < quiet_until )) && busy=1 || busy=0
+}
+
 push() {
   samples+=("$1")
   (( ${#samples[@]} > window )) && samples=("${samples[@]:1}")
-  if [[ $1 != x ]]; then
+  # pings from a busy line stay out of "normal", so it is right again as soon as the download ends
+  if [[ $1 != x ]] && (( ! busy )); then
     history+=("$1")
     (( ${#history[@]} > base_window )) && history=("${history[@]:1}")
   fi
@@ -73,6 +109,8 @@ evaluate() {
     emit "󰤭 offline" "offline" "no answer from $target to the last $count pings"
   elif (( lost >= loss_min )); then
     emit "󰤭 loss $lost/$count" "loss" "$lost of the last $count pings to $target got no answer"
+  elif (( busy )); then
+    emit "" "" ""   # latency from a busy line says nothing about the line
   elif (( ${#history[@]} >= window && base > slow_ms )); then
     emit "󰔟 slow $base ms" "lag" "even the best ping to $target in the last 30s took $base ms"
   elif (( jn >= window / 2 && jitter > jitter_ms )); then
@@ -95,8 +133,10 @@ while true; do
   # -O reports pings with no answer, -W 1 waits at most a second for each; LC_ALL=C keeps its messages in english
   exec 3< <(LC_ALL=C ping -n -O -i 1 -W 1 "$target" 2>&1)   # stderr too, for its "sendmsg: ..." errors
   ping_pid=$!
+  find_iface
   while read -r line <&3; do
     if [[ $line =~ time=([0-9]+) ]]; then
+      check_busy
       push "${BASH_REMATCH[1]}"
       evaluate
     elif [[ $line == "no answer yet"* || $line == *Unreachable* || $line == *"Time to live exceeded"* || $line == *"sendmsg:"* ]]; then

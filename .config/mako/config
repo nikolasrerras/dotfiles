@@ -50,3 +50,7 @@ invisible=1
 
 [mode=do-not-disturb urgency=critical]
 invisible=0
+
+# satty: on screen, never in the history (it would fill max-history with "copied to clipboard")
+[app-name=satty]
+history=0
