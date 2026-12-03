@@ -164,7 +164,7 @@
 ;; ─────────────────────────────────────────────
 ;;  Audio popup (scripts/popup.sh audio)
 ;; ─────────────────────────────────────────────
-(defvar audio '{"vol":0,"muted":false,"mic":0,"mic_muted":false,"apps":[],"sinks":[]}')
+(defvar audio '{"vol":0,"muted":false,"outputs":1,"mic":0,"mic_muted":false,"apps":[],"sinks":[]}')
 
 (defwidget audio-row [key value muted cmd onmute icon]
   (box :class "audio-row" :orientation "h" :space-evenly false :spacing 10
@@ -180,7 +180,7 @@
 (defwidget audio-popup []
   (box :class "player" :orientation "v" :space-evenly false
     (label :class "prompt" :xalign 0
-           :text "~/audio ❯ ${audio.muted ? 'muted' : audio.vol + '%'}")
+           :text "~/audio ❯ ${audio.muted ? 'muted' : audio.vol + '%'}${(audio.outputs ?: 1) > 1 ? ' · ' + audio.outputs + ' outputs' : ''}")
     (box :class "audio-levels" :orientation "v" :space-evenly false :spacing 6
       (audio-row :key "out"
                  :value {audio.vol} :muted {audio.muted}
@@ -205,11 +205,17 @@
                      :icon {a.muted ? "󰝟" : "󰕾"}))))
     (label :class "key audio-title" :xalign 0 :limit-width 42 :show-truncated false
            :text "── output ────────────────────────────────────────")
+    ;; click an output: only that one · "+": play there too, at the same time (click again to stop)
     (box :orientation "v" :space-evenly false
       (for s in {audio.sinks}
-        (button :class {s.default ? "btn active" : "btn"}
-                :onclick "setsid -f ~/.config/mango/eww/scripts/audio.sh sink ${s.name}"
-          (label :xalign 0 :limit-width 42 :text "${s.default ? '●' : '○'} ${s.desc}"))))
+        (box :orientation "h" :space-evenly false
+          (button :class {s.default || s.also ? "btn active" : "btn"} :hexpand true
+                  :onclick "setsid -f ~/.config/mango/eww/scripts/audio.sh sink ${s.name}"
+            (label :xalign 0 :limit-width 38 :text "${s.default ? '●' : s.also ? '◉' : '○'} ${s.desc}"))
+          (button :class {s.also ? "btn active" : "btn"} :visible {!s.default}
+                  :tooltip {s.also ? "stop playing here" : "play here too"}
+                  :onclick "setsid -f ~/.config/mango/eww/scripts/audio.sh also ${s.name}"
+            {s.also ? "−" : "+"}))))
     (box :class "controls" :orientation "h" :space-evenly true
       (button :class "btn"
               :onclick "~/.config/mango/eww/scripts/popup.sh close; setsid -f /home/nikolas/.config/mango/scripts/scratchpad mixer >/dev/null 2>&1"

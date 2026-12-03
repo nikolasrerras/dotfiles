@@ -5,6 +5,11 @@
 #   shot screen   the whole focused monitor
 #   shot window   the focused window
 #   shot ocr      select an area, its text (english + greek) goes to the clipboard
+#   shot pin      select an area and pin it on the screen, over the place it came from: it floats
+#                 above every window and stays when you change tags (a formula, a diagram, an error…)
+#                 in the pin:  esc / q = close   c = copy it   s = save it in ~/Pictures/Screenshots
+#                 +/- = zoom   drag it with SUPER + mouse, resize it with SUPER + right mouse
+#   shot unpin    close every pin
 #
 
 set -o pipefail
@@ -73,8 +78,51 @@ case ${1:-region} in
     notify-send -a shot "OCR: copied to the clipboard" "$(head -c 160 <<<"$text")"
     exit 0
     ;;
+  pin)
+    geo=$(slurp -d -w 2 -b "${background:-#000000}66" -c "${color4:-#ffffff}ff" -s "#00000000") || exit 0
+    grim -g "$geo" "$tmp" || exit 1
+    read -r gx gy gw gh < <(tr ',x' '  ' <<<"$geo")
+    title="shot-pin $$"
+    # imv runs these itself: it fills in $imv_current_file but not $(…), so saving goes through pin-save
+    self=$(realpath "$0")
+    # imv shows it at its own size and scales it when the window is resized (zoom with +/-)
+    imv -w "$title" -W "$gw" -H "$gh" -s full -b "${background:-#000000}" \
+      -c "bind <Escape> quit" \
+      -c "bind c exec wl-copy -t image/png < \"\$imv_current_file\" && notify-send -a shot 'pin copied'" \
+      -c "bind s exec '$self' pin-save \"\$imv_current_file\"" \
+      "$tmp" >/dev/null 2>&1 &
+    viewer=$!
+    # the window rule makes it floating, global and overlay; here: over the area it came from, and the
+    # focus goes back to the window you were in. it keeps the thin global_color border, which marks it
+    # as pinned (mango has no per-window "no border": toggle_render_border turns off every border)
+    for _ in {1..40}; do
+      id=$(mmsg get all-clients 2>/dev/null | jq -r --arg t "$title" '.clients[] | select(.title == $t) | .id' | head -1)
+      [[ -n $id ]] && break
+      sleep 0.05
+    done
+    if [[ -n $id ]]; then
+      # the border sits outside the image: move it out by the border width, so the image lands exactly
+      bw=$(awk -F'[ =#]+' '$1 == "border_px" { print $2; exit }' "$HOME/.config/mango/config.toml")
+      mmsg dispatch movewin,"$((gx - ${bw:-2}))","$((gy - ${bw:-2}))" client,"$id" >/dev/null
+      mmsg dispatch focuslast >/dev/null
+    fi
+    wait "$viewer"   # keep the file until the pin is closed (the trap removes it)
+    exit 0
+    ;;
+  pin-save)
+    # "s" in a pin (see pin): save the pinned image with the time in its name
+    shots="$HOME/Pictures/Screenshots"
+    mkdir -p "$shots" && cp -- "$2" "$shots/pin-$(date +%Y%m%d-%H%M%S).png" &&
+      notify-send -a shot "pin saved" "$shots"
+    exit 0
+    ;;
+  unpin)
+    mmsg get all-clients | jq -r '.clients[] | select(.appid == "imv" and (.title | startswith("shot-pin"))) | .id' |
+      while read -r id; do mmsg dispatch killclient client,"$id" >/dev/null; done
+    exit 0
+    ;;
   *)
-    sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+    sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac
 
 satty --filename "$tmp"

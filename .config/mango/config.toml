@@ -191,7 +191,7 @@ exec_once = [
   "/home/nikolas/.config/mango/eww/scripts/lang-osd.sh",  # keyboard layout OSD (like niri)
   "/home/nikolas/.config/mango/scripts/games.sh",  # steam games open on the first empty tag of DP-1
   "/home/nikolas/.config/mango/scripts/idle.sh",  # screens off after 30 min, suspend after 2 h (like niri)
-  "wl-paste --type text --watch cliphist store",
+  "wl-paste --type text --watch /home/nikolas/.config/mango/scripts/clipclean watch",  # cliphist store, but a copied link loses its tracking (?si=, utm_*, fbclid) first; clipclean off to disable
   "wl-paste --type image --watch cliphist store",
   "steam -silent",                   # steam in the tray (niri: xdg autostart)
   "discord --start-minimized",       # discord in the tray (niri: xdg autostart)
@@ -230,6 +230,8 @@ exec_once = [
 "CTRL+Print" = "spawn,/home/nikolas/.config/mango/scripts/shot screen"
 "ALT+Print" = "spawn,/home/nikolas/.config/mango/scripts/shot window"
 "SHIFT+Print" = "spawn,/home/nikolas/.config/mango/scripts/shot ocr"  # select an area, its text goes to the clipboard
+"SUPER+Print" = "spawn,/home/nikolas/.config/mango/scripts/shot pin"  # pin an area on the screen, above everything and on every tag (esc closes it)
+"SUPER+SHIFT+Print" = "spawn,/home/nikolas/.config/mango/scripts/shot unpin"  # close every pinned screenshot
 # recording (scripts/record, gpu-screen-recorder): the same key starts and stops
 
 # volume and media keys (volume.sh shows the OSD)
@@ -394,6 +396,7 @@ exec_once = [
 "SUPER+q" = "smartkillclient,"  # close; a window on several tags only leaves the current one
 "SUPER+CTRL+SHIFT+q" = "killclient,force"  # force-kill the focused app when it hangs (SIGKILL)
 "SUPER+SHIFT+q" = "killclient,"  # close the window everywhere, even if it is on several tags
+"SUPER+grave" = "spawn,/home/nikolas/.config/mango/scripts/swapmon"  # swap all visible windows of DP-1 and DP-2, focus stays where you are
 "SUPER+g" = "toggleglobal,"
 "SUPER+v" = "togglefloating,"  # niri: Mod+V
 "SUPER+f" = "togglemaximizescreen,"  # niri: Mod+F maximize-column
@@ -538,6 +541,16 @@ offset_y = -100
 [[rule.window_rule]]
 app_id = '^(com\.gabm\.satty|satty)$'
 is_floating = 1
+
+# pinned screenshots (shot pin): float above everything, on every tag; shot pin places them over the
+# area they came from (they keep the thin global_color border: mango has no per-window "no border")
+[[rule.window_rule]]
+app_id = "^imv$"
+title = "^shot-pin"
+is_floating = 1
+is_global = 1
+is_overlay = 1
+no_force_center = 1
 
 # slurp selection overlay (screenshots): no animation, no blur, as the mango docs suggest
 [[rule.layer_rule]]

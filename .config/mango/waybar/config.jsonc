@@ -4,6 +4,7 @@
   "height": 30,
   "modules-left": [
     "mango/workspaces",
+    "custom/minimized",
     "custom/cpu",
     "memory",
     "custom/gpu"
@@ -191,6 +192,15 @@
     "hide-empty": false,
     "on-click": "activate",
     "on-click-right": "toggle"
+  },
+  "custom/minimized": {
+    "exec": "/home/nikolas/.config/mango/waybar/minimized.sh",
+    "return-type": "json",
+    "format": "+{}",
+    "hide-empty-text": true,
+    "restart-interval": 5,
+    "on-click": "/home/nikolas/.config/mango/waybar/minimized.sh restore",
+    "on-click-right": "/home/nikolas/.config/mango/waybar/minimized.sh all"
   },
   "mango/language": {
     "format": "<span alpha=\"55%\">󰌌</span> {short}",

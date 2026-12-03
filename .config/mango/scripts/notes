@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# notes — quick notes for the notes scratchpad (SUPER+CTRL+n): nvim on one file that saves itself
+# saves after every change in normal mode, when leaving insert mode, after 1s idle in insert mode,
+# and when the window loses focus (hiding the scratchpad), so nothing needs ":w"
+# (started through this script because mango splits the scratchpad command on commas)
+
+file="${NOTES_FILE:-$HOME/Documents/notes.md}"
+mkdir -p "$(dirname "$file")"
+touch "$file"
+
+exec nvim \
+  -c 'set updatetime=1000' \
+  -c 'autocmd TextChanged,InsertLeave,CursorHoldI,FocusLost <buffer> silent! update' \
+  -c 'normal! G' \
+  "$file"

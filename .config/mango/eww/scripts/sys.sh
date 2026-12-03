@@ -20,6 +20,9 @@ fi
 colors="$HOME/.config/mango/eww/colors.scss"
 accent=$(grep -o '^\$accent: #[0-9A-Fa-f]*' "$colors" | cut -d' ' -f2)
 muted=$(grep -o '^\$muted: #[0-9A-Fa-f]*' "$colors" | cut -d' ' -f2)
+# the theme rewrites colors.scss on every change: if it is read halfway, an empty colour would make
+# GTK drop the whole popup text, so fall back to neutral greys for that one refresh
+accent=${accent:-#888888} muted=${muted:-#555555}
 W=16
 
 bar() {   # bar <percent>

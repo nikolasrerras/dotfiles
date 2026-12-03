@@ -1,0 +1,236 @@
+#!/usr/bin/env python3
+# match-themes — rank the themes of the theme picker by how well they fit a wallpaper.
+#
+#   match-themes                 rank against the wallpaper on screen now (awww / swww)
+#   match-themes <image>         rank against another image
+#   match-themes --names [...]   print only the theme names (used by `theme`)
+#   match-themes --top N [...]   how many to show (default 12)
+#
+# The wallpaper's colours are read straight from the image (k-means in OKLab), not from a
+# generated terminal palette, so a vivid colour stays vivid. Every theme is scored by:
+#   background  how close the theme background is to the closest of the wallpaper's big dark
+#               (or light) colours, so black and navy both count when a picture has both
+#   accents     how close the theme's coloured slots (1-6, 9-14, not the greys) come to the
+#               wallpaper's vivid colours, weighted by how much of the image they cover and
+#               how vivid they are
+#   foreign     the other way round: how far the theme's coloured slots are from anything in
+#               the wallpaper, so a rainbow theme with one matching colour does not win
+# A nearly grey wallpaper prefers themes with muted colours. Distances are in OKLab (x100),
+# which follows what the eye sees better than RGB and, unlike CIELAB, does not mix up deep
+# blues with purples. Nothing is applied: it only ranks.
+#
+# Uses the same theme list and palette cache as the theme picker:
+#   built-in wallust themes  -> ~/.cache/theme/all-themes.txt
+#   imported / custom themes -> ~/.config/theme/colorschemes/**/*.json
+#   palettes                 -> ~/.cache/theme/palettes/<name>.sh (created with wallust if missing)
+
+import json, re, subprocess, sys, tempfile
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+HOME = Path.home()
+STATE_DIR = HOME / ".cache/theme"
+PALETTE_DIR = STATE_DIR / "palettes"
+SCHEMES = HOME / ".config/theme/colorschemes"
+
+PALETTE_TEMPLATE = ("background='{{background}}'\nforeground='{{foreground}}'\n"
+                    + "".join(f"color{i}='{{{{color{i}}}}}'\n" for i in range(16)))
+ACCENT_SLOTS = [1, 2, 3, 4, 5, 6, 9, 10, 11, 12, 13, 14]
+VIVID = 5.0           # OKLab chroma (x100) above which a wallpaper colour counts as an accent
+BG_SHARE = 0.08       # a dark (light) colour covering at least this much can be the background
+W_BACKGROUND = 1.0
+W_ACCENTS = 1.5
+W_FOREIGN = 1.0    # theme colours that appear nowhere in the wallpaper
+
+
+# ───────────── colour maths ─────────────
+
+M_LMS = np.array([[0.4122214708, 0.5363325363, 0.0514459929],
+                  [0.2119034982, 0.6806995451, 0.1073969566],
+                  [0.0883024619, 0.2817188376, 0.6299787005]])
+M_LAB = np.array([[0.2104542553, 0.7936177850, -0.0040720468],
+                  [1.9779984951, -2.4285922050, 0.4505937099],
+                  [0.0259040371, 0.7827717662, -0.8086757660]])
+
+def srgb_to_lab(rgb):
+    """rgb: (..., 3) array of 0-255 -> (..., 3) OKLab, scaled x100 (L 0-100)."""
+    c = np.asarray(rgb, dtype=float) / 255.0
+    c = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+    return 100 * (np.cbrt(c @ M_LMS.T) @ M_LAB.T)
+
+def hex_lab(h):
+    h = h.lstrip("#")[:6]
+    return srgb_to_lab([int(h[i:i + 2], 16) for i in (0, 2, 4)])
+
+def chroma(lab):
+    return np.hypot(lab[..., 1], lab[..., 2])
+
+
+# ───────────── the wallpaper ─────────────
+
+def wallpaper_colours(path, k=8):
+    """k-means in CIELAB on a small copy: returns (centres, shares), biggest share first."""
+    im = Image.open(path).convert("RGB")
+    im.thumbnail((256, 256))
+    lab = srgb_to_lab(np.asarray(im).reshape(-1, 3))
+    # deterministic start: spread the centres over the lightness range
+    order = np.argsort(lab[:, 0])
+    centres = lab[order[np.linspace(0, len(order) - 1, k).astype(int)]]
+    for _ in range(25):
+        labels = ((lab[:, None, :] - centres[None]) ** 2).sum(-1).argmin(1)
+        new = np.array([lab[labels == i].mean(0) if (labels == i).any() else centres[i] for i in range(k)])
+        if np.allclose(new, centres, atol=0.05):
+            break
+        centres = new
+    shares = np.bincount(labels, minlength=k) / len(lab)
+    keep = shares > 0
+    centres, shares = centres[keep], shares[keep]
+    order = np.argsort(-shares)
+    return centres[order], shares[order]
+
+def wallpaper_target(path):
+    centres, shares = wallpaper_colours(path)
+    light = (centres[:, 0] * shares).sum() > 65
+    # background: every big dark (or light) cluster; else the darkest (lightest) one
+    pick = (centres[:, 0] > 75 if light else centres[:, 0] < 40) & (shares >= BG_SHARE)
+    if pick.any():
+        bgs = centres[pick]
+    else:
+        bgs = centres[[np.argmax(centres[:, 0]) if light else np.argmin(centres[:, 0])]]
+    # accents: the vivid clusters, weighted by share x chroma
+    c = chroma(centres)
+    vivid = c > VIVID
+    accents, weights = centres[vivid], (shares * c)[vivid]
+    if len(weights):
+        weights = weights / weights.sum()
+    return {"bgs": bgs, "accents": accents, "weights": weights,
+            "chroma": float((c * shares).sum()), "centres": centres, "shares": shares}
+
+
+# ───────────── the themes ─────────────
+
+def read_palette(text):
+    pal = dict(re.findall(r"^(\w+)='(#[0-9A-Fa-f]{6})", text, re.M))
+    return pal if "background" in pal else None
+
+def run_wallust(args):
+    """Run wallust with a throw-away config that only writes a palette; return it."""
+    with tempfile.TemporaryDirectory() as tmp:
+        t = Path(tmp)
+        (t / "templates").mkdir()
+        (t / "templates/palette.sh").write_text(PALETTE_TEMPLATE)
+        (t / "wallust.toml").write_text(
+            f"[templates]\npalette = {{ template = 'palette.sh', target = '{t}/out.sh' }}\n")
+        subprocess.run(["wallust", *args, "-q", "-s", "-d", tmp],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        out = t / "out.sh"
+        return out.read_text() if out.exists() else None
+
+def builtin_themes():
+    cache = STATE_DIR / "all-themes.txt"
+    if not cache.exists():
+        sys.exit("No theme list yet: open the theme picker once, then run this again.")
+    return [l.strip() for l in cache.read_text().splitlines() if l.strip()]
+
+def builtin_palette(name):
+    out = PALETTE_DIR / f"{name}.sh"
+    if not out.exists():
+        text = run_wallust(["theme", name])
+        if not text:
+            return None
+        PALETTE_DIR.mkdir(parents=True, exist_ok=True)
+        out.write_text(text)
+    return read_palette(out.read_text())
+
+def json_palette(path):
+    try:
+        d = json.loads(path.read_text())
+        pal = {"background": d["special"]["background"], "foreground": d["special"]["foreground"]}
+        pal.update(d["colors"])
+        return pal
+    except Exception:
+        return None
+
+def score(pal, t):
+    slots = [pal[f"color{i}"] for i in ACCENT_SLOTS if f"color{i}" in pal]
+    if not slots:
+        return None
+    bg = float(np.linalg.norm(t["bgs"] - hex_lab(pal["background"]), axis=-1).min())
+    theme = np.array([hex_lab(c) for c in slots])
+    if len(t["accents"]):
+        # each vivid wallpaper colour against its closest coloured slot of the theme
+        d = np.linalg.norm(t["accents"][:, None, :] - theme[None], axis=-1).min(1)
+        accents = float((d * t["weights"]).sum())
+    else:
+        # a grey wallpaper: the more muted the theme's colours, the better
+        accents = float(abs(chroma(theme).mean() - t["chroma"]))
+    # each coloured slot of the theme against the closest colour of the wallpaper (greys too)
+    foreign = float(np.linalg.norm(theme[:, None, :] - t["centres"][None], axis=-1).min(1).mean())
+    return W_BACKGROUND * bg + W_ACCENTS * accents + W_FOREIGN * foreign
+
+
+# ───────────── main ─────────────
+
+def current_wallpaper():
+    for tool in ("awww", "swww"):
+        try:
+            out = subprocess.run([tool, "query"], capture_output=True, text=True).stdout
+        except FileNotFoundError:
+            continue
+        m = re.search(r"image: (.+)$", out, re.M)
+        if m:
+            return m.group(1).strip()
+    return None
+
+def lab_hex(lab):
+    lms = (np.asarray(lab, dtype=float) / 100) @ np.linalg.inv(M_LAB).T
+    c = (lms ** 3) @ np.linalg.inv(M_LMS).T
+    c = np.where(c <= 0.0031308, 12.92 * c, 1.055 * np.clip(c, 0, None) ** (1 / 2.4) - 0.055)
+    return "#" + "".join(f"{int(round(v)):02X}" for v in np.clip(c, 0, 1) * 255)
+
+def main():
+    args = sys.argv[1:]
+    names_only = "--names" in args
+    top = 12
+    if "--top" in args:
+        top = int(args[args.index("--top") + 1])
+    rest = [a for i, a in enumerate(args)
+            if a not in ("--names", "--top") and (i == 0 or args[i - 1] != "--top")]
+
+    image = rest[0] if rest else current_wallpaper()
+    if not image or not Path(image).exists():
+        sys.exit("No wallpaper found: pass an image, e.g. match-themes ~/Pictures/wall.jpg")
+    try:
+        target = wallpaper_target(image)
+    except Exception as e:
+        sys.exit(f"could not read colours from {image}: {e}")
+
+    themes = [(n, lambda n=n: builtin_palette(n)) for n in builtin_themes()]
+    themes += [(p.stem, lambda p=p: json_palette(p)) for p in SCHEMES.glob("**/*.json")]
+
+    results = []
+    for i, (name, get) in enumerate(themes, 1):
+        print(f"\rmatching {i}/{len(themes)}", end="", file=sys.stderr)
+        pal = get()
+        if pal:
+            s = score(pal, target)
+            if s is not None:
+                results.append((s, name, pal["background"]))
+    print("\r" + " " * 30 + "\r", end="", file=sys.stderr)
+
+    best = sorted(results)[:top]
+    if names_only:
+        for _, name, _ in best:
+            print(name)
+        return
+    print(f"wallpaper: {image}")
+    print("its background: " + " or ".join(lab_hex(b) for b in target["bgs"]))
+    print("its vivid colours: " + (", ".join(
+        f"{lab_hex(a)} ({w * 100:.0f}%)" for a, w in zip(target["accents"], target["weights"])) or "none"))
+    print(f"\n{'theme':<34} background")
+    for s, name, bg in best:
+        print(f"{name:<34} {bg}   score {s:.1f}")
+
+main()

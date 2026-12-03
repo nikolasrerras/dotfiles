@@ -1,0 +1,182 @@
+#!/usr/bin/env python3
+"""clipclean — strip tracking parameters (utm_*, fbclid, ?si= …) from URLs in the clipboard
+
+  clipclean              clean the URL in the clipboard now (prints what it did)
+  clipclean <url>...     print the cleaned URLs, the clipboard is left alone
+  clipclean watch        filter for "wl-paste --type text --watch clipclean watch" (mango autostart):
+                         a copied URL with tracking in it is copied again cleaned, and only the clean
+                         one reaches the history; anything else goes to "cliphist store" untouched
+  clipclean on|off       turn the automatic cleaning on / off (the history keeps working)
+  clipclean status       is it on
+
+Only a clipboard that is a single http(s) URL is touched. Parameters that are not
+tracking are kept as they were (same order, same encoding), and so is the #fragment.
+"""
+import os
+import re
+import subprocess
+import sys
+from urllib.parse import parse_qs, unquote, urlsplit, urlunsplit
+
+OFF_FLAG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "clipclean.off")
+
+# dropped on every site
+GLOBAL = re.compile(
+    r"^(utm_\w+|fbclid|gclid|gclsrc|dclid|gbraid|wbraid|msclkid|yclid|twclid|ttclid|li_fat_id|"
+    r"mc_cid|mc_eid|_hsenc|_hsmi|__hssc|__hstc|__hsfp|hsctatracking|mkt_tok|igshid|igsh|"
+    r"oly_anon_id|oly_enc_id|vero_conv|vero_id|wickedid|rb_clickid|s_cid|_openstat|"
+    r"srsltid|ncid|cmpid|campaign_id|ad_id|adset_id|trk|trkCampaign|sc_campaign|sc_channel|"
+    r"ref_src|ref_url|__tn__|__cft__\[\d*\]|xmt|mibextid|rdid|share_id|epik)$",
+    re.I,
+)
+
+# dropped only on these sites (the names mean something real elsewhere)
+SITES = {
+    r"(^|\.)(youtube\.com|youtu\.be)$": r"^(si|feature|pp|ab_channel|embeds_\w+|source_ve_path|kw)$",
+    r"(^|\.)spotify\.com$": r"^(si|context|nd|dlsi|utm_\w+)$",
+    r"(^|\.)(twitter\.com|x\.com)$": r"^(s|t|ref_src|ref_url)$",
+    r"(^|\.)instagram\.com$": r"^(igsh|igshid|img_index)$",
+    r"(^|\.)tiktok\.com$": r"^(_r|_t|is_from_webapp|sender_device|sender_web_id|share_\w+|tt_\w+|u_code|timestamp|user_id|sec_user_id|checksum|social_share_type|share_link_id|is_copy_url)$",
+    r"(^|\.)reddit\.com$": r"^(share_id|utm_\w+|rdt|\$\w+|_branch_\w+|correlation_id|ref|ref_source)$",
+    r"(^|\.)linkedin\.com$": r"^(trk|trackingId|lipi|midToken|midSig|originalSubdomain|refId|rcm)$",
+    r"(^|\.)facebook\.com$": r"^(mibextid|rdid|share_url|__tn__|__xts__\[\d*\]|ref|eid)$",
+    r"(^|\.)amazon\.[a-z.]+$": r"^(ref|ref_|pd_rd_\w+|pf_rd_\w+|content-id|_encoding|crid|sprefix|qid|sr|dib|dib_tag|linkCode|linkId|tag|th|psc|smid|spIA|sp_csd|social_share|starsLeft|skipTwisterOG)$",
+    r"(^|\.)aliexpress\.[a-z.]+$": r"^(spm|scm|pvid|algo_\w+|aff_\w+|sk|gatewayAdapt|_randl_\w+|btsid|ws_ab_test|pdp_\w+|gps-id|af|cv|cn|dp|terminal_id|sourceType|isdl|aff_fcid|aff_fsk|aff_platform|aff_trace_key)$",
+    r"(^|\.)ebay\.[a-z.]+$": r"^(_trkparms|_trksid|hash|amdata|mkevt|mkcid|mkrid|campid|toolid|customid)$",
+    r"(^|\.)google\.[a-z.]+$": r"^(ved|ei|sa|usg|sxsrf|gs_lp|gs_lcp|gs_lcrp|sclient|oq|aqs|sourceid|uact|bih|biw|iflsig|rlz|sca_esv|sca_upv)$",
+    r"(^|\.)bing\.com$": r"^(form|cvid|sp|sc|qs|sk|ghsh|ghacc|ghpl|pq|lq)$",
+}
+
+# redirect wrappers: the real address is in a parameter
+REDIRECTS = {
+    r"(^|\.)google\.[a-z.]+$": ("/url", ("q", "url")),
+    r"^l\.facebook\.com$|^lm\.facebook\.com$": ("/l.php", ("u",)),
+    r"^l\.instagram\.com$": ("/", ("u",)),
+    r"(^|\.)youtube\.com$": ("/redirect", ("q",)),
+    r"^out\.reddit\.com$": (None, ("url",)),
+    r"^steamcommunity\.com$": ("/linkfilter/", ("u", "url")),
+}
+
+URL_RE = re.compile(r"^https?://\S+$", re.I)
+
+
+def site_rule(host):
+    return [re.compile(p, re.I) for h, p in SITES.items() if re.search(h, host, re.I)]
+
+
+def unwrap(url):
+    """https://www.google.com/url?q=<real> -> <real> (a few levels at most)"""
+    for _ in range(3):
+        parts = urlsplit(url)
+        host = (parts.hostname or "").lower()
+        found = None
+        for h, (path, keys) in REDIRECTS.items():
+            if re.search(h, host, re.I) and (path is None or parts.path.rstrip("/") == path.rstrip("/")):
+                q = parse_qs(parts.query)
+                found = next((q[k][0] for k in keys if k in q and URL_RE.match(q[k][0])), None)
+                if found:
+                    break
+        if not found:
+            return url
+        url = found
+    return url
+
+
+def clean(url):
+    url = unwrap(url)
+    parts = urlsplit(url)
+    host = (parts.hostname or "").lower()
+    extra = site_rule(host)
+
+    def tracking(pair):
+        key = unquote(pair.split("=", 1)[0])
+        return bool(GLOBAL.match(key)) or any(r.match(key) for r in extra)
+
+    # keep the other parameters exactly as they were written
+    query = "&".join(p for p in parts.query.split("&") if p and not tracking(p))
+
+    path = parts.path
+    if re.search(r"(^|\.)amazon\.[a-z.]+$", host):
+        path = re.sub(r"/ref=[^/]*$", "", path)  # /dp/B0…/ref=sr_1_1 -> /dp/B0…
+
+    # a fragment that is only tracking (e.g. #:~:text= is kept; #utm_source=… is not)
+    fragment = parts.fragment
+    if fragment and "=" in fragment and all(tracking(p) for p in fragment.split("&") if p):
+        fragment = ""
+
+    return urlunsplit((parts.scheme, parts.netloc, path, query, fragment))
+
+
+def clip_url(text):
+    """the URL if the clipboard text is exactly one URL, else None"""
+    t = text.strip()
+    return t if URL_RE.match(t) else None
+
+
+def copy(text):
+    subprocess.run(["wl-copy", "--", text], check=False)
+
+
+def notify(title, body):
+    subprocess.run(["notify-send", "-a", "clipclean", "-t", "2500", title, body], check=False)
+
+
+def cmd_watch():
+    data = sys.stdin.buffer.read()
+    state = os.environ.get("CLIPBOARD_STATE", "")
+    if state not in ("sensitive", "clear") and not os.path.exists(OFF_FLAG):
+        try:
+            url = clip_url(data.decode("utf-8"))
+        except UnicodeDecodeError:
+            url = None
+        if url:
+            cleaned = clean(url)
+            if cleaned != url:
+                # copying again fires this watcher once more, with the clean URL: that one is stored
+                copy(cleaned)
+                return
+    subprocess.run(["cliphist", "store"], input=data, check=False)
+
+
+def cmd_now():
+    text = subprocess.run(["wl-paste", "-n", "-t", "text"], capture_output=True, text=True).stdout
+    url = clip_url(text)
+    if not url:
+        print("the clipboard is not a URL")
+        return 1
+    cleaned = clean(url)
+    if cleaned == url:
+        print(f"already clean: {url}")
+        return 0
+    copy(cleaned)
+    print(f"{url}\n→ {cleaned}")
+    notify("link cleaned", cleaned)
+    return 0
+
+
+def main(args):
+    if not args:
+        return cmd_now()
+    cmd = args[0]
+    if cmd == "watch":
+        return cmd_watch()
+    if cmd in ("on", "off"):
+        if cmd == "off":
+            open(OFF_FLAG, "w").close()
+        elif os.path.exists(OFF_FLAG):
+            os.remove(OFF_FLAG)
+        print(f"automatic cleaning {cmd}")
+        return 0
+    if cmd == "status":
+        print("automatic cleaning " + ("off" if os.path.exists(OFF_FLAG) else "on"))
+        return 0
+    if cmd in ("-h", "--help", "help"):
+        print(__doc__.strip())
+        return 0
+    for a in args:
+        print(clean(a))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

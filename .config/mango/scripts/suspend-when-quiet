@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # suspend-when-quiet — run by swayidle after a long idle time instead of a plain "systemctl suspend"
 # suspends right away if no audio is playing, otherwise waits until it stops
-# (music can keep playing for hours with the session locked; the pc suspends once it ends)
+# (music can keep playing for hours with the session locked; the pc suspends once it ends);
+# while suspend-when-done waits for a download it waits too, and leaves the suspend to that one
 # swayidle kills this on resume (pid file below), so coming back to the pc cancels the pending suspend
 # idle.sh must start it with "setsid -f": swayidle -w blocks until a command exits, so running
 # this directly would freeze swayidle and the resume (cancel) would never run
@@ -18,7 +19,15 @@ playing() {
   pactl -f json list sink-inputs 2>/dev/null | jq -e 'any(.[]; .corked == false)' >/dev/null
 }
 
-while playing; do
+# true while suspend-when-done is waiting for a download: it suspends by itself once that is over,
+# so suspending now (2 h idle) would cut the download it is waiting for
+download_pending() {
+  local p="${XDG_RUNTIME_DIR:-/tmp}/suspend-when-done.pid"
+  local pid; pid=$(cat "$p" 2>/dev/null) || return 1
+  [[ $pid =~ ^[0-9]+$ ]] && grep -qa suspend-when-done "/proc/$pid/cmdline" 2>/dev/null
+}
+
+while playing || download_pending; do
   # sleep in the background and wait for it, so a kill is handled right away
   sleep 30 &
   wait $!

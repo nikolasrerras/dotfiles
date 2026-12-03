@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# swapmon [A] [B] — swap every visible window of monitor A with those of monitor B (default DP-1 <-> DP-2)
+# windows land on the other monitor's active tag, in the same tile order; scratchpads, global and
+# minimized windows stay put. focus and pointer stay on the monitor you were on.
+a=${1:-DP-1}
+b=${2:-DP-2}
+
+clients=$(mmsg get all-clients) || exit 1
+monitors=$(mmsg get all-monitors) || exit 1
+active=$(jq -r '.monitors[] | select(.active) | .name' <<<"$monitors")
+
+# the windows of a monitor that get swapped, in the order they must be moved to come out the same.
+ordered() {
+  local mon=$1 eligible first id
+  eligible=$(jq -c --arg m "$mon" '[.clients[]
+    | select(.monitor == $m and .is_visible and (.is_scratchpad | not)
+             and (.is_global | not) and (.is_minimized | not))]' <<<"$clients")
+  first=$(jq -r '.[0].id // empty' <<<"$eligible")
+  [[ -z $first ]] && return
+
+  # dwindle: each moved window splits the one moved before it, so the spiral is rebuilt in move
+  # order, and where a window sits depends on how the tree was built, not on the list. move them
+  # in on-screen order: by column, then top to bottom (the spiral's order); floating ones last.
+  if [[ $(jq -r --arg m "$mon" '.monitors[] | select(.name == $m) | .layout_symbol' <<<"$monitors") == DW ]]; then
+    jq -r '(map(select(.is_floating | not)) | sort_by([.x, .y])) + map(select(.is_floating)) | .[].id' <<<"$eligible"
+    return
+  fi
+
+  # other layouts follow the client list, which all-clients does not give (it lists by id), so walk
+  # it with focusstack (it cycles through the monitor's visible windows), then start at the first tile.
+  local -a cycle=()
+  mmsg dispatch focusstack,next client,"$first" >/dev/null
+  for _ in {1..64}; do
+    id=$(mmsg get focusing-client | jq -r '.id')
+    [[ -z $id || " ${cycle[*]} " == *" $id "* ]] && break
+    cycle+=("$id")
+    mmsg dispatch focusstack,next >/dev/null
+  done
+
+  # keep only the eligible windows (no scratchpads etc.), then rotate the cycle so it starts at
+  # the first tile: the tiled window nearest the top-left (master / leftmost column in every layout)
+  jq -r --argjson cyc "$(printf '%s\n' "${cycle[@]}" | jq -s 'map(tonumber)')" '
+    . as $e
+    | [$cyc[] as $i | $e[] | select(.id == $i)] as $o
+    | if ($o | length) < ($e | length) then $e else $o end   # focusstack missed some: id order
+    | . as $l
+    | ([to_entries[] | select(.value.is_floating | not)] | min_by([.value.x, .value.y]) | .key // 0) as $s
+    | ($l[$s:] + $l[:$s])[] | .id' <<<"$eligible"
+}
+
+mapfile -t from_a < <(ordered "$a")
+mapfile -t from_b < <(ordered "$b")
+
+# tagmon appends each window at the end of the target's list, so moving in tile order keeps it
+for id in "${from_a[@]}"; do mmsg dispatch tagmon,"$b" client,"$id" >/dev/null; done
+for id in "${from_b[@]}"; do mmsg dispatch tagmon,"$a" client,"$id" >/dev/null; done
+
+# tagmon (and focusstack) move focus: go back to the monitor you were on
+[[ -n $active ]] && exec "$(dirname "$0")/focusmon" "$active"

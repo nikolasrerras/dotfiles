@@ -1,0 +1,158 @@
+#!/usr/bin/env bash
+# suspend-when-done — suspend once a download is over (same idea as suspend-when-quiet)
+#
+#   suspend-when-done [options]          suspend once download (RX) and disk writes stay low for a while
+#   suspend-when-done pid <pid|name>     suspend once that process exits (e.g. wget, aria2c, yt-dlp)
+#   suspend-when-done status             is one waiting, and what it sees
+#   suspend-when-done cancel             cancel the one that is waiting
+#
+#   options:  -q <min>   how long it must stay quiet (default 3)
+#             -n <KB/s>  download below this counts as quiet (default 150)
+#             -d <MB/s>  disk writes below this count as quiet (default 2), so a Steam
+#                        install / unpack after the download keeps it awake; -d 0 = ignore the disk
+#             -i <if>    network interface (default: the one of the default route)
+#             -b         run in the background (closing the terminal does not cancel it)
+#
+# A notification 60s before the suspend has a "cancel" button; traffic coming back also cancels it.
+# Only one runs at a time: starting a new one replaces the old one.
+
+self=$(realpath "$0")
+pidfile="${XDG_RUNTIME_DIR:-/tmp}/suspend-when-done.pid"
+statefile="${XDG_RUNTIME_DIR:-/tmp}/suspend-when-done.state"
+step=${SWD_STEP:-10}     # seconds between samples
+grace=${SWD_GRACE:-60}   # warning before the suspend
+
+usage() { sed -n '2,17p' "$self" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
+# the pid file names a live suspend-when-done (not a stale file whose pid now belongs to something else)
+running() {
+  local pid; pid=$(cat "$pidfile" 2>/dev/null) || return 1
+  [[ $pid =~ ^[0-9]+$ ]] && grep -qa suspend-when-done "/proc/$pid/cmdline" 2>/dev/null
+}
+notify() { notify-send -a suspend-when-done -i system-suspend "$@"; }
+
+case ${1:-} in
+  -h|--help|help) usage ;;
+  status)
+    if running; then cat "$statefile" 2>/dev/null || echo "waiting (pid $(cat "$pidfile"))"
+    else echo "not running"; fi
+    exit 0 ;;
+  cancel)
+    if running; then kill "$(cat "$pidfile")"; echo "cancelled"; else echo "not running"; fi
+    exit 0 ;;
+esac
+
+# ───────────── options ─────────────
+mode=net target="" quiet_min=3 net_kb=150 disk_mb=2 iface="" background=false
+if [[ ${1:-} == pid ]]; then
+  mode=pid target=${2:-}; [[ -n $target ]] || usage 1; shift 2
+fi
+while getopts "q:n:d:i:bh" o; do
+  case $o in
+    q) quiet_min=$OPTARG ;; n) net_kb=$OPTARG ;; d) disk_mb=$OPTARG ;;
+    i) iface=$OPTARG ;; b) background=true ;; *) usage 1 ;;
+  esac
+done
+
+if $background; then
+  args=(); [[ $mode == pid ]] && args=(pid "$target")
+  setsid -f "$self" "${args[@]}" -q "$quiet_min" -n "$net_kb" -d "$disk_mb" ${iface:+-i "$iface"} \
+    >/dev/null 2>&1 </dev/null
+  echo "running in the background · suspend-when-done status / cancel"
+  exit 0
+fi
+
+# ───────────── one at a time ─────────────
+if running; then kill "$(cat "$pidfile")" 2>/dev/null; sleep 0.2; fi
+echo $$ >"$pidfile"
+cleanup() {
+  [[ -n ${warn_pid:-} ]] && kill "$warn_pid" 2>/dev/null
+  [[ -n ${warn_id:-} ]] && makoctl dismiss -n "$warn_id" 2>/dev/null
+  [[ $(cat "$pidfile" 2>/dev/null) == "$$" ]] && rm -f "$pidfile" "$statefile"
+}
+trap cleanup EXIT
+trap 'notify "suspend cancelled"; echo; echo "cancelled"; exit 0' TERM INT
+
+tty=false; [[ -t 1 ]] && tty=true
+say() { printf '%s\n' "$*" >"$statefile"; $tty && printf '\r\e[K%s' "$*"; }
+
+# sleep in the background and wait for it, so cancel is handled right away
+nap() { sleep "$1" & wait $!; }
+
+# ───────────── warning, then suspend ─────────────
+# start the warning: a notification with a cancel button that cancels this script
+warn() {
+  local out="${XDG_RUNTIME_DIR:-/tmp}/suspend-when-done.notify"
+  notify-send -a suspend-when-done -i system-suspend -u critical -p -A cancel=cancel \
+    "suspending in ${grace}s" "$1" >"$out" 2>/dev/null &
+  warn_pid=$!
+  ( wait_for=$warn_pid; while kill -0 "$wait_for" 2>/dev/null; do sleep 0.5; done
+    grep -qx cancel "$out" 2>/dev/null && kill "$$" ) &
+  sleep 0.3; warn_id=$(head -1 "$out" 2>/dev/null)
+}
+unwarn() {
+  [[ -n ${warn_pid:-} ]] || return
+  kill "$warn_pid" 2>/dev/null; [[ -n $warn_id ]] && makoctl dismiss -n "$warn_id" 2>/dev/null
+  warn_pid="" warn_id=""
+}
+suspend_now() {
+  unwarn
+  $tty && echo
+  rm -f "$pidfile" "$statefile"
+  exec systemctl suspend
+}
+
+# ───────────── wait for a process ─────────────
+if [[ $mode == pid ]]; then
+  if [[ $target =~ ^[0-9]+$ ]]; then pid=$target; else pid=$(pgrep -o -x "$target" || pgrep -o -f "$target"); fi
+  [[ -n $pid ]] && kill -0 "$pid" 2>/dev/null || { echo "no such process: $target" >&2; exit 1; }
+  name=$(ps -o comm= -p "$pid")
+  notify "will suspend when $name ($pid) exits"
+  while kill -0 "$pid" 2>/dev/null; do say "waiting for $name ($pid) to exit"; nap "$step"; done
+  warn "$name finished"
+  for ((t = grace; t > 0; t -= step)); do say "$name finished, suspending in ${t}s"; nap "$step"; done
+  suspend_now
+fi
+
+# ───────────── wait for the traffic to stop ─────────────
+[[ -n $iface ]] || iface=$(ip route show default 2>/dev/null | awk '{ for (i = 1; i < NF; i++) if ($i == "dev") { print $(i + 1); exit } }')
+[[ -r /sys/class/net/$iface/statistics/rx_bytes ]] || { echo "no such interface: $iface" >&2; exit 1; }
+
+rx() { cat "/sys/class/net/$iface/statistics/rx_bytes"; }
+# bytes written to the real disks (whole disks only, so partitions are not counted twice)
+written() { awk '$3 ~ /^(sd[a-z]+|nvme[0-9]+n[0-9]+|vd[a-z]+|mmcblk[0-9]+)$/ { s += $10 } END { print s * 512 }' /proc/diskstats; }
+
+quiet_need=$(awk -v m="$quiet_min" 'BEGIN { printf "%d", m * 60 }')
+net_limit=$(( net_kb * 1024 ))
+disk_limit=$(awk -v m="$disk_mb" 'BEGIN { printf "%d", m * 1048576 }')
+human() { awk -v b="$1" 'BEGIN { if (b >= 1048576) printf "%.1f MB/s", b / 1048576; else printf "%d KB/s", b / 1024 }'; }
+
+notify "will suspend when the download is over" \
+  "quiet for ${quiet_min} min: $iface < ${net_kb} KB/s$( (( disk_limit > 0 )) && echo ", disk < ${disk_mb} MB/s")"
+
+quiet=0 warned=false
+r0=$(rx) w0=$(written)
+while :; do
+  nap "$step"
+  r1=$(rx) w1=$(written)
+  net=$(( (r1 - r0) / step )) disk=$(( (w1 - w0) / step ))
+  r0=$r1 w0=$w1
+  info="↓ $(human "$net")"; (( disk_limit > 0 )) && info+="  disk $(human "$disk")"
+
+  if (( net < net_limit && (disk_limit == 0 || disk < disk_limit) )); then
+    quiet=$(( quiet + step ))
+  else
+    quiet=0
+    if $warned; then unwarn; warned=false; notify "suspend postponed" "busy again: $info"; fi
+  fi
+
+  if (( quiet >= quiet_need + grace )); then
+    suspend_now
+  elif (( quiet >= quiet_need )); then
+    $warned || { warn "the download looks finished"; warned=true; }
+    say "$info · suspending in $(( quiet_need + grace - quiet ))s"
+  elif (( quiet > 0 )); then
+    say "$info · quiet for ${quiet}s of $((quiet_need))s"
+  else
+    say "$info · busy"
+  fi
+done
