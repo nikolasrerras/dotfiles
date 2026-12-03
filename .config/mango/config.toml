@@ -292,7 +292,6 @@ exec_once = [
 "SUPER+Page_Up" = "viewtoleft,0"
 "SUPER+Page_Down" = "viewtoright,0"
 "SUPER+i" = "minimized,"  # minimize the window
-"SUPER+u" = "viewtoright,0"
 # move window to previous/next tag (niri: Mod+Ctrl+Page_Up/Down, Mod+Ctrl+I/U)
 "SUPER+CTRL+Page_Up" = "tagtoleft,0"
 "SUPER+CTRL+Page_Down" = "tagtoright,0"

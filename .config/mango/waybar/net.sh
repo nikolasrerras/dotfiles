@@ -18,6 +18,8 @@ fi
 # SSID last: it is the only field that can contain ":" (nmcli -t writes it as "\:")
 IFS=: read -r _ signal freq ssid <<<"$line"
 ssid=${ssid//\\:/:}
+# nmcli can give an empty signal for a moment (right after connecting, during a scan): jq --argjson needs a number
+[[ $signal =~ ^[0-9]+$ ]] || signal=0
 # five signal levels, matching the five wifi icons
 level=$(( signal * 5 / 101 ))
 jq -nc --arg ssid "$ssid" --arg freq "$freq" --argjson s "$signal" --argjson l "$level" '{text: "\($s)%", alt: "wifi-\($l)", class: "connected", tooltip: "\($ssid)\nSignal \($s)%\n\($freq)"}'

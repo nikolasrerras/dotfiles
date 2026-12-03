@@ -66,7 +66,7 @@ cap_app() {
 
 refresh() { $EWW update audio="$(state)"; }
 
-exec 9>/tmp/eww-audio.lock; flock 9
+exec 9>"${XDG_RUNTIME_DIR:-/tmp}/eww-audio.lock"; flock 9
 case "${1:-}" in
   "")       state ;;
   set)      wpctl set-volume -l 1.0 "$sink" "${2%.*}%"; refresh ;;
