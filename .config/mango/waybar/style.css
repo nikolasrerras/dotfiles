@@ -10,7 +10,7 @@
 #workspaces button:not(.empty):not(.active),
 #workspaces button:not(.empty):not(.active) label { color: @foreground; }
 
-/* minimized windows (SUPER+i): "+2" right after the tags, like one more (hidden) tag, only while there are any;
+/* minimized windows (SUPER+i): an exponent ("²") right after the tags, like one more (hidden) tag, only while there are any;
    no left padding: the tags' own margin already gives it a tag's spacing */
 #custom-minimized { padding: 0 10px 0 0; color: @color7; }
 *:hover > #custom-minimized { color: @accent; }

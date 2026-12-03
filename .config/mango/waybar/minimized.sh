@@ -23,7 +23,7 @@ esac
 mmsg watch all-clients | jq --unbuffered -c "$filter"' as $m
   | ($m | length) as $n
   | if $n == 0 then { text: "", tooltip: "", class: "none" }
-    else { text: "\($n)",
+    else { text: ("\($n)" | explode | map(["⁰","¹","²","³","⁴","⁵","⁶","⁷","⁸","⁹"][. - 48]) | join("")),
            class: "some",
            tooltip: ("minimized\n" + ($m | map("  \(.appid // "?") · \((.title // "")[0:60])"
                                                   | gsub("&"; "&amp;") | gsub("<"; "&lt;") | gsub(">"; "&gt;")) | join("\n"))
