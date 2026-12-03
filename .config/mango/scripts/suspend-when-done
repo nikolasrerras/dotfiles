@@ -103,7 +103,16 @@ suspend_now() {
 
 # ───────────── wait for a process ─────────────
 if [[ $mode == pid ]]; then
-  if [[ $target =~ ^[0-9]+$ ]]; then pid=$target; else pid=$(pgrep -o -x "$target" || pgrep -o -f "$target"); fi
+  if [[ $target =~ ^[0-9]+$ ]]; then pid=$target
+  else
+    # by name, else anywhere in the command line; never this script itself (its own command line has the name too)
+    pid=$(pgrep -o -x "$target")
+    if [[ -z $pid ]]; then
+      for p in $(pgrep -f -- "$target"); do
+        grep -qa suspend-when-done "/proc/$p/cmdline" 2>/dev/null || { pid=$p; break; }
+      done
+    fi
+  fi
   [[ -n $pid ]] && kill -0 "$pid" 2>/dev/null || { echo "no such process: $target" >&2; exit 1; }
   name=$(ps -o comm= -p "$pid")
   notify "will suspend when $name ($pid) exits"
