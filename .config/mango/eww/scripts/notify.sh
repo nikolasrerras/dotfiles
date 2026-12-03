@@ -8,7 +8,8 @@
 #   notify.sh remove <id> take one notification off the list (right click on it in the popup)
 #   notify.sh copy <id>  copy a notification's text to the clipboard (middle click on it in the popup)
 # the popup's buttons say what to set, never "toggle": eww 0.5 runs onclick on every press, a double click is three
-# mako keeps no times, so the time shown is when this script first saw the notification (waybar asks every 2s);
+# mako keeps no times, so the time shown is when this script first saw the notification (mako's on-notify signals
+# waybar, which runs it at once; waybar also asks every 30s, in case a signal is missed);
 # mako starts its ids from 1 again when it restarts, so the files below start over when its pid changes
 eww() { command eww -c "$HOME/.config/mango/eww" "$@"; }
 
@@ -140,5 +141,5 @@ case "${1:-}" in
     all | jq -r --argjson id "${2:-0}" '.[] | select(.id == $id) | [.summary, (.body // "" | gsub("<[^>]*>"; ""))] | map(select(. != null and . != "")) | join("\n")' | wl-copy
     flock -u 9
     "$HOME/.config/mango/eww/scripts/popup.sh" close ;;
-  *) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+  *) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac
