@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# mango copy: every eww call goes to the mango eww config, not the niri one
+# every eww call goes to the mango eww config (~/.config/mango/eww)
 eww() { command eww -c "$HOME/.config/mango/eww" "$@"; }
 # Toggle an eww popup on the focused monitor:  popup.sh <window>
 # Closes on a second click on its module, or on a click outside it (backdrop window).

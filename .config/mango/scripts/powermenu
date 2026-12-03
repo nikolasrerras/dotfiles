@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# mango copy of ~/.local/bin/powermenu: logout quits mango (no niri fallback), lock uses scripts/lock
+# powermenu — fuzzel power menu: logout quits mango, lock uses scripts/lock
 
 options="󰌾  lock\n󰗼  logout\n󰤄  suspend\n󰜉  restart\n󰐥  shutdown"
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# idle.sh — mango version of the niri swayidle.service:
+# idle.sh — idle handling for the mango session (swayidle):
 # lock after 30 min, screens off 30 s later, suspend after 2 h, and lock before every suspend
 # Started by exec_once in the mango config
 lock="$HOME/.config/mango/scripts/lock"

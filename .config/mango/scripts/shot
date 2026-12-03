@@ -6,7 +6,6 @@
 #   shot window   the focused window
 #   shot ocr      select an area, its text (english + greek) goes to the clipboard
 #
-# mango copy of ~/.local/bin/shot: screen and window ask mango (mmsg) instead of niri
 
 set -o pipefail
 source "$HOME/.cache/wallust/colors.sh" 2>/dev/null

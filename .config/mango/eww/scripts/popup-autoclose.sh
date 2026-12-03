@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Close eww popups when the active tag changes (mango version of popup-autoclose.sh)
+# Close eww popups when the active tag changes
 # Started by exec_once in the mango config
 eww() { command eww -c "$HOME/.config/mango/eww" "$@"; }
 

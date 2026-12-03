@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# mango copy: every eww call goes to the mango eww config, not the niri one
+# every eww call goes to the mango eww config (~/.config/mango/eww)
 eww() { command eww -c "$HOME/.config/mango/eww" "$@"; }
 # Print playback progress as JSON for the media popup: times, length and filled cells of the 30-cell bar
 # -p playerctld: the same player as the title and cover (media.sh); a bare playerctl can pick another one

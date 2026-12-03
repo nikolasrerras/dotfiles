@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Show a terminal-style eww OSD when the keyboard layout changes: all layouts, the current one bold, the others dim
-# mango version of lang-osd.sh: listens to mmsg watch keyboardlayout; started by exec_once in the mango config
+# listens to mmsg watch keyboardlayout; started by exec_once in the mango config
 eww() { command eww -c "$HOME/.config/mango/eww" "$@"; }
 
 # layout names in the order of xkb_rules_layout ("us,gr"), as mmsg reports them

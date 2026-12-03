@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 unset FZF_DEFAULT_OPTS  # these pickers set their own fzf options
 # keys — searchable list of every key and click of the setup (fzf in a floating kitty)
-# mango version of ~/.local/bin/keys: reads ~/.config/mango/config.toml instead of the niri config
+# reads the keybinds from ~/.config/mango/config.toml
 #
 #   keys       open the list in a floating kitty window
 #   keys tui   show it in the current terminal

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prints the monitor under the pointer (e.g. DP-1), or nothing; mango replacement for `niri msg -j focused-output`.
+# Prints the monitor under the pointer (e.g. DP-1), or nothing, asked from mango (mmsg).
 #   --model   print its model instead (e.g. Odyssey G5)
 #   --eww     print its index for eww --screen. Under mango GTK sees no monitor models, only indexes,
 #             and their order changes (e.g. after suspend), so the index is looked up by position every time.

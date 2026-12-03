@@ -162,7 +162,7 @@ border_px = 2  # niri: focus-ring width 2
 # global_color: set by the theme in colors.toml
 # overlay_color: set by the theme in colors.toml
 
-# window colors and blur, written by the mango copy of theme (like niri's colors.kdl / effects.kdl)
+# window colors and blur, written by scripts/theme
 source = ["./colors.toml"]
 
 # environment (niri: environment block)
@@ -185,7 +185,7 @@ exec_once = [
   "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1",
   "playerctld daemon",
   "/home/nikolas/.config/mango/scripts/media-autoswitch",  # pausing the active player switches to one that still plays
-  "eww -c /home/nikolas/.config/mango/eww daemon",  # mango copy of the eww config
+  "eww -c /home/nikolas/.config/mango/eww daemon",  # the eww popups (config in ~/.config/mango/eww)
   "/home/nikolas/.config/mango/eww/scripts/volume-osd.sh",  # volume OSD on every volume change (like niri)
   "/home/nikolas/.config/mango/eww/scripts/popup-autoclose.sh",  # close eww popups on tag change (like niri)
   "/home/nikolas/.config/mango/eww/scripts/lang-osd.sh",  # keyboard layout OSD (like niri)
@@ -220,19 +220,19 @@ exec_once = [
 "SUPER+XF86AudioMute" = "spawn,/home/nikolas/.config/mango/scripts/scratchpad mixer"  # audio mixer scratchpad (the knob alone still mutes)
 
 # my scripts (same keys as niri; mango copies where needed)
-"SUPER+Escape" = "spawn,/home/nikolas/.config/mango/scripts/powermenu"  # mango copy
+"SUPER+Escape" = "spawn,/home/nikolas/.config/mango/scripts/powermenu"  # power menu
 "SUPER+CTRL+v" = "spawn,/home/nikolas/.local/bin/clipboard"
-"SUPER+slash" = "spawn,/home/nikolas/.config/mango/scripts/keys"  # mango version, reads this file
-"SUPER+t" = "spawn,/home/nikolas/.config/mango/scripts/theme"  # mango copy
+"SUPER+slash" = "spawn,/home/nikolas/.config/mango/scripts/keys"  # keybind cheatsheet, reads this file
+"SUPER+t" = "spawn,/home/nikolas/.config/mango/scripts/theme"  # theme picker
 
-# screenshots (same as niri; mango copy of shot)
+# screenshots (scripts/shot)
 "none+Print" = "spawn,/home/nikolas/.config/mango/scripts/shot region"
 "CTRL+Print" = "spawn,/home/nikolas/.config/mango/scripts/shot screen"
 "ALT+Print" = "spawn,/home/nikolas/.config/mango/scripts/shot window"
 "SHIFT+Print" = "spawn,/home/nikolas/.config/mango/scripts/shot ocr"  # select an area, its text goes to the clipboard
 # recording (scripts/record, gpu-screen-recorder): the same key starts and stops
 
-# volume and media keys (same as niri; volume.sh is the mango copy)
+# volume and media keys (volume.sh shows the OSD)
 "none+XF86AudioRaiseVolume" = "spawn,/home/nikolas/.config/mango/eww/scripts/volume.sh up"
 "none+XF86AudioLowerVolume" = "spawn,/home/nikolas/.config/mango/eww/scripts/volume.sh down"
 "none+XF86AudioMute" = "spawn,/home/nikolas/.config/mango/eww/scripts/volume.sh mute"

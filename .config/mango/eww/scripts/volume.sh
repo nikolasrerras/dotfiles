@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# mango copy: every eww call goes to the mango eww config, not the niri one
+# every eww call goes to the mango eww config (~/.config/mango/eww)
 eww() { command eww -c "$HOME/.config/mango/eww" "$@"; }
 # Volume control with a terminal-style eww OSD:  vol ████████████░░░░░░░░  60%
 # usage: volume.sh up | down | mute | micmute

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# mango copy: every eww call goes to the mango eww config, not the niri one
+# every eww call goes to the mango eww config (~/.config/mango/eww)
 eww() { command eww -c "$HOME/.config/mango/eww" "$@"; }
 # Show the volume OSD on every volume or mute change of the default sink: keys, waybar scroll, other apps
 # Started by exec_once in the mango config
