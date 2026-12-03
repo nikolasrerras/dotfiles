@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# game-run: one wrapper for steam launch options
+#   launch options:  game-run %command%
+#   options (env vars, written before game-run):
+#     HUD=1               mangohud overlay (inside gamescope through --mangoapp)
+#     FPS=N               frame limit for proton games (dxvk for dx9-11, vkd3d-proton for dx12)
+#     TEAR=1              tearing inside gamescope (--immediate-flips)
+#     GRAB=1              keep the cursor locked in the game, menus too (for games whose mouse escapes)
+#     GAME_W=W GAME_H=H   render at a lower resolution, upscaled to the monitor with fsr
+#     NO_GS=1             run without gamescope (for games that break in it)
+#     NO_PERF=1           no game-performance (performance power profile while the game runs)
+#     OUT_W, OUT_H, RATE  monitor size and refresh (default 2560x1440 at 165 Hz, DP-1)
+#   example:         HUD=1 GAME_W=1920 GAME_H=1080 game-run %command%
+set -euo pipefail
+
+if (( $# == 0 )); then
+  sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//' >&2
+  exit 1
+fi
+
+OUT_W="${OUT_W:-2560}"
+OUT_H="${OUT_H:-1440}"
+GAME_W="${GAME_W:-$OUT_W}"
+GAME_H="${GAME_H:-$OUT_H}"
+RATE="${RATE:-165}"
+
+cmd=("$@")
+
+# exact frame limit through proton's own limiters (gamescope's --framerate-limit only divides the refresh rate)
+if [[ -n "${FPS:-}" ]]; then
+  export DXVK_FRAME_RATE="$FPS" VKD3D_FRAME_RATE="$FPS"
+  dxvk_fps="dxvk.maxFrameRate=$FPS;dxgi.maxFrameRate=$FPS;d3d9.maxFrameRate=$FPS"
+  export DXVK_CONFIG="${DXVK_CONFIG:+${DXVK_CONFIG};}${dxvk_fps}"
+fi
+
+if [[ "${NO_GS:-0}" != "1" ]] && command -v gamescope >/dev/null 2>&1; then
+  gs_args=(
+    -W "$OUT_W" -H "$OUT_H"
+    -w "$GAME_W" -h "$GAME_H"
+    -r "$RATE"
+    --adaptive-sync
+    -f
+  )
+
+  [[ "${TEAR:-0}" == "1" ]] && gs_args+=(--immediate-flips)
+  # lock the cursor inside the game even in menus (otherwise only when the game asks for it)
+  [[ "${GRAB:-0}" == "1" ]] && gs_args+=(--force-grab-cursor)
+  # upscale with fsr when the game renders below the monitor's resolution
+  (( GAME_W < OUT_W || GAME_H < OUT_H )) && gs_args+=(-F fsr)
+
+  if [[ "${HUD:-0}" == "1" ]] && command -v mangoapp >/dev/null 2>&1; then
+    gs_args+=(--mangoapp)
+  fi
+
+  cmd=(gamescope "${gs_args[@]}" -- "${cmd[@]}")
+elif [[ "${HUD:-0}" == "1" ]] && command -v mangohud >/dev/null 2>&1; then
+  cmd=(mangohud "${cmd[@]}")
+fi
+
+# performance power profile while the game runs (cachyos' game-performance, instead of gamemode)
+if [[ "${NO_PERF:-0}" != "1" ]] && command -v game-performance >/dev/null 2>&1; then
+  cmd=(game-performance "${cmd[@]}")
+fi
+
+exec "${cmd[@]}"
