@@ -189,6 +189,7 @@ exec_once = [
   "/home/nikolas/.config/mango/eww/scripts/volume-osd.sh",  # volume OSD on every volume change (like niri)
   "/home/nikolas/.config/mango/eww/scripts/popup-autoclose.sh",  # close eww popups on tag change (like niri)
   "/home/nikolas/.config/mango/eww/scripts/lang-osd.sh",  # keyboard layout OSD (like niri)
+  "/home/nikolas/.config/mango/eww/scripts/seek-watch.sh",  # last seek position for the media popup (zen reports 0 after a seek)
   "/home/nikolas/.config/mango/scripts/games.sh",  # steam games open on the first empty tag of DP-1
   "/home/nikolas/.config/mango/scripts/idle.sh",  # screens off after 30 min, suspend after 2 h (like niri)
   "wl-paste --type text --watch /home/nikolas/.config/mango/scripts/clipclean watch",  # cliphist store, but a copied link loses its tracking (?si=, utm_*, fbclid) first; clipclean off to disable
@@ -210,8 +211,9 @@ exec_once = [
 "SUPER+Return" = "spawn,kitty"
 
 # apps (same keys as niri)
-"SUPER+b" = "spawn,brave-origin"
-"SUPER+SHIFT+b" = "spawn,/home/nikolas/.config/mango/scripts/brave-private"  # private browser window: own profile, its media never shows in the bar
+"SUPER+b" = "spawn,zen-browser"
+"SUPER+SHIFT+b" = "spawn,zen-browser -P private"  # private browser window: own always-private profile (ik8lf3e2.private), its media never shows in the bar
+"SUPER+ALT+b" = "spawn,brave-origin"  # brave, kept next to zen
 "SUPER+d" = "spawn,discord"
 "SUPER+n" = "spawn,kitty nvim"
 "SUPER+SHIFT+n" = "spawn,code"

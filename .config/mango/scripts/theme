@@ -498,7 +498,93 @@ EOF
   # the gtk file dialog (xdg-desktop-portal-gtk) keeps running too: restart it so the next dialog has the new colors
   systemctl --user try-restart xdg-desktop-portal-gtk.service >/dev/null 2>&1
 
+  apply_zen "$p"
   apply_effects
+}
+
+# zen browser, every profile: colours in chrome/theme.css (imported by userChrome.css), prefs in a
+# marked block of user.js (the rest of user.js is left alone). Accent of the popups group, like gtk.
+# Zen reads both only when it starts: the new colours show after a restart.
+ZEN_DIR="$HOME/.config/zen"
+is_light() { local h=${1#\#}; (( (299 * 16#${h:0:2} + 587 * 16#${h:2:2} + 114 * 16#${h:4:2}) / 1000 > 140 )); }
+apply_zen() {
+  [[ -f $ZEN_DIR/profiles.ini ]] || return 0
+  local acc="$1" bg="$background" fg="$foreground" surf="$color0" line="$color8"
+  local main="$background" scheme=dark scheme_pref=0 transp=false dir uc css block
+  is_light "$bg" && scheme=light scheme_pref=1
+  if transparent; then main="${background}$(opacity_hex)"; transp=true; fi
+
+  css="/* written by ~/.config/mango/scripts/theme, do not edit by hand */
+/* user sheet: its !important beats zen's own !important and the space gradient set from js */
+:root, .zen-browser-generic-background {
+  --zen-main-browser-background: $main !important;
+  --zen-main-browser-background-toolbar: $main !important;
+  --zen-main-browser-background-old: $main !important;
+  --zen-main-browser-background-toolbar-old: $main !important;
+}
+:root {
+  --zen-primary-color: $acc !important;
+  --zen-branding-dark: $bg !important;
+  --zen-branding-paper: $bg !important;
+  --zen-branding-bg: $bg !important;
+  --zen-branding-bg-reverse: $fg !important;
+  --zen-background-opacity: 1 !important;
+  --zen-grainy-background-opacity: 0 !important;
+  --zen-themed-toolbar-bg-transparent: $main !important;
+  --toolbox-textcolor: $fg !important;
+  --toolbar-color-scheme: $scheme !important;
+  --toolbar-field-color: $fg !important;
+  --toolbar-field-focus-color: $fg !important;
+  --toolbar-field-focus-background-color: $surf !important;
+  --zen-urlbar-background: $surf !important;
+  --zen-input-border-color: $line !important;
+  --focus-outline-color: $acc !important;
+  --zen-dialog-background: $surf !important;
+  --zen-compact-mode-toolbar-background: $bg !important;
+  --zen-browser-content-background: $bg !important;
+  --zen-glance-browser-background: $bg !important;
+  --zen-settings-background: $bg !important;
+  --arrowpanel-background: $surf !important;
+  --arrowpanel-color: $fg !important;
+  --arrowpanel-border-color: $line !important;
+  --panel-background: $surf !important;
+  --panel-color: $fg !important;
+  --menu-background-color: $surf !important;
+  --menu-color: $fg !important;
+  --menu-border-color: $line !important;
+  --menuitem-hover-background-color: color-mix(in srgb, $acc 25%, $surf) !important;
+}
+.tabbrowser-tab {
+  --tab-background-color-selected: color-mix(in srgb, $acc 22%, $surf) !important;
+}
+::selection { background-color: color-mix(in srgb, $acc 40%, transparent) !important; }"
+
+  block="// >>> theme: written by ~/.config/mango/scripts/theme, do not edit inside this block
+user_pref(\"toolkit.legacyUserProfileCustomizations.stylesheets\", true);
+user_pref(\"zen.view.window.scheme\", $scheme_pref);
+user_pref(\"zen.widget.linux.transparency\", $transp);
+user_pref(\"browser.display.background_color.dark\", \"$bg\");
+user_pref(\"mod.sameerasw.zen_transparency_color\", \"$main\");
+// <<< theme"
+
+  while IFS= read -r dir; do
+    dir="$ZEN_DIR/$dir"
+    [[ -f $dir/prefs.js ]] || continue          # profiles that were never opened
+    mkdir -p "$dir/chrome"
+    printf '%s\n' "$css" >"$dir/chrome/theme.css"
+    uc="$dir/chrome/userChrome.css"
+    if [[ ! -f $uc ]]; then
+      printf '@import "theme.css";\n' >"$uc"
+    elif ! grep -qF '@import "theme.css";' "$uc"; then
+      sed -i '1i @import "theme.css";' "$uc"      # @import has to come first
+    fi
+    # old wallust line and the previous block out, the new block in
+    { [[ -f $dir/user.js ]] && sed -e '/^\/\/ >>> theme/,/^\/\/ <<< theme/d' \
+        -e '/written by wallust (theme system)/d' \
+        -e '/^user_pref("mod.sameerasw.zen_transparency_color"/d' "$dir/user.js"
+      printf '%s\n' "$block"; } >"$dir/user.js.tmp" && cat "$dir/user.js.tmp" >"$dir/user.js"
+    rm -f "$dir/user.js.tmp"
+  done < <(sed -n 's/^Path=//p' "$ZEN_DIR/profiles.ini")
 }
 
 # window colors + blur for mango (sourced by ~/.config/mango/config.toml)

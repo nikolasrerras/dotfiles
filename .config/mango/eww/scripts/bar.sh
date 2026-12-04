@@ -16,6 +16,18 @@ pos=${pos%.*}
 len=$(playerctl -p playerctld metadata mpris:length 2>/dev/null) || len=""
 [[ $len =~ ^[0-9]+$ ]] || len=0
 len=$((len / 1000000))
+# Zen / Firefox: after a seek in the page Position reads ~0 until the next pause. Then use the last
+# Seeked position (seek-watch.sh), plus the time since, while playing; only for the same title
+seek="${XDG_RUNTIME_DIR:-/tmp}/eww-media-seek"
+if [[ $pos =~ ^[0-9]+$ ]] && (( pos < 2 )) && [[ -s $seek ]]; then
+  read -r s_us s_ms s_title <"$seek"
+  if [[ $s_us =~ ^[0-9]+$ && $s_ms =~ ^[0-9]+$ && $s_title == "$(playerctl -p playerctld metadata title 2>/dev/null)" ]]; then
+    est=$((s_us / 1000000))
+    [[ $(playerctl -p playerctld status 2>/dev/null) == Playing ]] && est=$((est + ($(date +%s%3N) - s_ms) / 1000))
+    (( len > 0 && est > len )) && est=$len
+    (( est >= 3 )) && pos=$est
+  fi
+fi
 if [[ $pos =~ ^[0-9]+$ ]]; then pos_txt=$(mmss "$pos"); else pos=0 pos_txt="--:--"; fi
 if (( len >= 864000 )); then len_txt="live"; len=0
 elif (( len > 0 )); then len_txt=$(mmss "$len")
