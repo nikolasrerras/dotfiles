@@ -40,7 +40,7 @@ SITES = {
     r"(^|\.)reddit\.com$": r"^(share_id|utm_\w+|rdt|\$\w+|_branch_\w+|correlation_id|ref|ref_source)$",
     r"(^|\.)linkedin\.com$": r"^(trk|trackingId|lipi|midToken|midSig|originalSubdomain|refId|rcm)$",
     r"(^|\.)facebook\.com$": r"^(mibextid|rdid|share_url|__tn__|__xts__\[\d*\]|ref|eid)$",
-    r"(^|\.)amazon\.[a-z.]+$": r"^(ref|ref_|pd_rd_\w+|pf_rd_\w+|content-id|_encoding|crid|sprefix|qid|sr|dib|dib_tag|linkCode|linkId|tag|th|psc|smid|spIA|sp_csd|social_share|starsLeft|skipTwisterOG)$",
+    r"(^|\.)amazon\.[a-z.]+$": r"^(ref|ref_|pd_rd_\w+|pf_rd_\w+|content-id|_encoding|crid|sprefix|qid|sr|dib|dib_tag|linkCode|linkId|tag|smid|spIA|sp_csd|social_share|starsLeft|skipTwisterOG)$",
     r"(^|\.)aliexpress\.[a-z.]+$": r"^(spm|scm|pvid|algo_\w+|aff_\w+|sk|gatewayAdapt|_randl_\w+|btsid|ws_ab_test|pdp_\w+|gps-id|af|cv|cn|dp|terminal_id|sourceType|isdl|aff_fcid|aff_fsk|aff_platform|aff_trace_key)$",
     r"(^|\.)ebay\.[a-z.]+$": r"^(_trkparms|_trksid|hash|amdata|mkevt|mkcid|mkrid|campid|toolid|customid)$",
     r"(^|\.)google\.[a-z.]+$": r"^(ved|ei|sa|usg|sxsrf|gs_lp|gs_lcp|gs_lcrp|sclient|oq|aqs|sourceid|uact|bih|biw|iflsig|rlz|sca_esv|sca_upv)$",
@@ -83,6 +83,8 @@ def unwrap(url):
 
 
 def clean(url):
+    """the URL without its tracking; exactly the same string when there is none"""
+    original = url
     url = unwrap(url)
     parts = urlsplit(url)
     host = (parts.hostname or "").lower()
@@ -93,7 +95,9 @@ def clean(url):
         return bool(GLOBAL.match(key)) or any(r.match(key) for r in extra)
 
     # keep the other parameters exactly as they were written
-    query = "&".join(p for p in parts.query.split("&") if p and not tracking(p))
+    params = parts.query.split("&")
+    kept = [p for p in params if not (p and tracking(p))]
+    query = parts.query if len(kept) == len(params) else "&".join(p for p in kept if p)
 
     path = parts.path
     if re.search(r"(^|\.)amazon\.[a-z.]+$", host):
@@ -104,6 +108,8 @@ def clean(url):
     if fragment and "=" in fragment and all(tracking(p) for p in fragment.split("&") if p):
         fragment = ""
 
+    if url == original and (path, query, fragment) == (parts.path, parts.query, parts.fragment):
+        return original  # nothing to take out: urlunsplit would still tidy it ("?" at the end, "&&"), and copy it again
     return urlunsplit((parts.scheme, parts.netloc, path, query, fragment))
 
 

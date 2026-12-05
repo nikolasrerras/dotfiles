@@ -4,6 +4,8 @@
 
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/eww/art"
 mkdir -p "$cache"
+# covers not shown for 30 days go (each use touches its file), and downloads left half done
+find "$cache" -type f \( -mtime +30 -o -name '*.tmp.*' -mmin +10 \) -delete 2>/dev/null
 
 # album art: local file (browsers / mpv) or download once atomically (Spotify)
 art_path() {
@@ -24,7 +26,7 @@ art_path() {
           rm -f "$tmp"
         fi
       fi
-      [[ -s $f ]] && printf '%s' "$f"
+      [[ -s $f ]] && { touch "$f"; printf '%s' "$f"; }   # touched: still in use, the cleanup keeps it
       ;;
   esac
 }

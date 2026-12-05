@@ -44,9 +44,10 @@ emit() {
 }
 
 out() {
-  local t=${1//\\/\\\\} line
+  # control characters (tab, newline…) become spaces: raw in a json string they make waybar drop the line
+  local t=${1//[[:cntrl:]]/ } line
+  t=${t//\\/\\\\}
   t=${t//\"/\\\"}
-  t=${t//$'\n'/ }
   printf -v line '{"text": "%s", "alt": "%s"}' "$t" "$icon"
   emit "$line"
 }
