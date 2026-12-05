@@ -7,7 +7,7 @@
   :initial '{"installed":false,"state":"","on":false,"text":"","provider":"","location":""}'
   "~/.config/mango/eww/scripts/vpn.sh")
 
-;; latency to the router (lan) and to 1.1.1.1 (net) with packet loss (scripts/ping.sh), only while the popup is open
+;; latency to the router (lan) and to 9.9.9.9 (net, the same target as netwatch) with packet loss (scripts/ping.sh), only while the popup is open
 (defpoll latency :interval "3s" :run-while wifi_open
   :initial '{"lan":"…","net":"…","loss":""}'
   "~/.config/mango/eww/scripts/ping.sh")
@@ -31,7 +31,7 @@
         (box :hexpand true
           (row :key "net    " :value "${latency.net}${latency.loss != '' ? '  ' + latency.loss + ' loss' : ''}"))
         (button :class "btn"
-                :onclick "~/.config/mango/eww/scripts/popup.sh close; setsid -f kitty --class=com.floating.tui -o remember_window_size=no -o initial_window_width=100c -o initial_window_height=30c -o window_padding_width=0 mtr 1.1.1.1 >/dev/null 2>&1"
+                :onclick "~/.config/mango/eww/scripts/popup.sh close; setsid -f kitty --class=com.floating.tui -o remember_window_size=no -o initial_window_width=100c -o initial_window_height=30c -o window_padding_width=0 mtr 9.9.9.9 >/dev/null 2>&1"
                 "mtr")))
     ;; wifi on (also next to a cable, so it can be seen and left): the networks around, then a scan button under the list
     (label :class "key audio-title" :xalign 0 :limit-width 42 :show-truncated false

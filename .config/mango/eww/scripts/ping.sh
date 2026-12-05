@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# ping.sh — latency for the eww network popup: lan (the router) and net (1.1.1.1), with packet loss to net
+# ping.sh — latency for the eww network popup: lan (the router) and net (9.9.9.9), with packet loss to net
 # Polled every 3s by eww, only while the wifi popup is open (wifi_open); 3 quick pings to each, both at once
 # note: with the mullvad vpn on, the router can only be reached if "local network sharing" is allowed in mullvad
 
-target="1.1.1.1"
+target="9.9.9.9"  # the same target as netwatch (quad9, the dns in use), so the popup and the bar agree
 # only a "default via <ip>" route has a gateway (a vpn route like "default dev wg0" has none)
 gw=$(ip route show default 2>/dev/null | awk '$2 == "via" {print $3; exit}')
 

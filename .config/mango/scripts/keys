@@ -297,7 +297,7 @@ rows += [("popup", k, d) for k, d in [
     ("media buttons", "shuffle · previous · play / pause · next · loop"),
     ("network vpn off/on", "connect / disconnect the vpn"),
     ("network provider row", "opens the vpn app (mullvad)"),
-    ("network mtr", "route test to 1.1.1.1 in a floating terminal (q quits)"),
+    ("network mtr", "route test to 9.9.9.9 in a floating terminal (q quits)"),
     ("network scan", "look for wifi networks (it also scans when it opens)"),
     ("network a network", "connect (a new one asks for its password)"),
     ("network wifi on/off", "shows the wifi state, click turns it on / off"),
