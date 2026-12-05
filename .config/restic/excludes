@@ -20,6 +20,16 @@
 /home/nikolas/.local/share/Steam/logs
 /home/nikolas/.local/share/Steam/steamui
 /home/nikolas/.local/share/Steam/clientui
+# other things that come back by downloading them: app builds, runners, tools and caches
+/home/nikolas/.var/app/com.stremio.Stremio/.stremio-server/stremio-cache
+/home/nikolas/.local/share/lutris/runners
+/home/nikolas/.local/share/lutris/runtime
+/home/nikolas/.vscode/extensions
+/home/nikolas/.config/Code/CachedExtensionVSIXs
+/home/nikolas/.local/share/goverlay/bgmod
+/home/nikolas/.config/discord/app-*
+/home/nikolas/.config/heroic/tools
+/home/nikolas/.local/share/spotify-launcher/install
 /home/nikolas/.local/share/Trash
 /home/nikolas/.local/share/baloo
 /home/nikolas/.local/share/umu
