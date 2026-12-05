@@ -11,6 +11,7 @@ eww() { command eww -c "$HOME/.config/mango/eww" "$@"; }
 #   audio.sh app <id> <0-100>    set the volume of one app (pulse sink-input index)
 #   audio.sh app-mute <id>       toggle mute of one app
 #   audio.sh step <row> up|down  scroll on a row: set (output), mic, or app <id>
+#   audio.sh slide <row> <0-100> a click / drag on a row's bar (see below)
 #   audio.sh sink <name>         switch the default output device (only this one: ends a combined output)
 #   audio.sh also <name>         play on this output too, at the same time (toggle): headphones + speakers,
 #                                headphones + bluetooth speaker…
@@ -143,6 +144,26 @@ cap_app() {
 }
 
 refresh() { $EWW update audio="$(state)"; }
+
+# slide <row> <0-100>: the sliders of the popup (row: set, mic or app <id>), through latest.sh so a drag sets
+# only its newest value. Set at once; the popup is redrawn once the drag has stopped for a moment, because
+# eww rebuilds the app rows on every redraw, which would end a drag on one of them
+if [[ ${1:-} == slide ]]; then
+  shift
+  v=${!#}; v=${v%.*}
+  case $1 in
+    set) wpctl set-volume -l 1.0 "$sink" "$v%" ;;
+    mic) wpctl set-volume -l 1.0 "$source" "$v%" ;;
+    app) pactl set-sink-input-volume "$2" "$v%" ;;
+  esac
+  tok="${XDG_RUNTIME_DIR:-/tmp}/eww-audio-slide"
+  echo $$ >"$tok"
+  ( sleep 0.3
+    [[ $(<"$tok") == "$$" ]] || exit 0
+    exec 9>"${XDG_RUNTIME_DIR:-/tmp}/eww-audio.lock"; flock 9
+    refresh ) >/dev/null 2>&1 &
+  exit 0
+fi
 
 exec 9>"${XDG_RUNTIME_DIR:-/tmp}/eww-audio.lock"; flock 9
 case "${1:-}" in

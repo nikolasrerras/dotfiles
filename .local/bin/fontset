@@ -10,9 +10,11 @@ C=$HOME/.config
 case $1 in
   list) printf '%s\n' terminus departure jetbrains; exit 0 ;;
   # css family / kitty family / kitty pt / waybar px / eww + gtk apps px / eww big px / mako pt / fuzzel+imv pt
-  terminus)  css="Terminess Nerd Font";     kfam="Terminess Nerd Font Mono";     kpt=15;   bar=18; ew=16; big=24; mk=13.5; fz=13.5 ;;
-  departure) css="DepartureMono Nerd Font"; kfam="DepartureMono Nerd Font Mono"; kpt=16.5; bar=22; ew=22; big=22; mk=16.5; fz=16.5 ;;
-  jetbrains) css="JetBrainsMono Nerd Font"; kfam="JetBrainsMono Nerd Font";      kpt=13.5; bar=16; ew=15; big=22; mk=12.5; fz=13.5 ;;
+  # / hit: size of the 30 cells of an eww bar at the eww size (30 x the width of █, its height + 8px padding),
+  #   measured with pango; the invisible slider that takes the clicks on the bars must be exactly this big
+  terminus)  css="Terminess Nerd Font";     kfam="Terminess Nerd Font Mono";     kpt=15;   bar=18; ew=16; big=24; mk=13.5; fz=13.5; hit="240px 27px" ;;
+  departure) css="DepartureMono Nerd Font"; kfam="DepartureMono Nerd Font Mono"; kpt=16.5; bar=22; ew=22; big=22; mk=16.5; fz=16.5; hit="420px 36px" ;;
+  jetbrains) css="JetBrainsMono Nerd Font"; kfam="JetBrainsMono Nerd Font";      kpt=13.5; bar=16; ew=15; big=22; mk=12.5; fz=13.5; hit="270px 29px" ;;
   *) sed -n '2,5p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac
 
@@ -31,8 +33,8 @@ if [[ -f $s ]]; then
 fi
 
 # eww layout fixes per font (font.scss, imported at the end of eww.scss).
-# Only Departure needs them: at 22px its glyphs are wide, so the bars would push
-# the times and values out of the popups.
+# Departure needs more: at 22px its glyphs are wide, so the bars would push
+# the times and values out of the popups. Every font: the size of the bars' slider.
 d="$C/mango/eww"
 if [[ -d $d ]]; then
   if [[ $1 == departure ]]; then
@@ -44,6 +46,9 @@ if [[ -d $d ]]; then
   else
     echo "// written by fontset: no layout fixes needed for $1" > "$d/font.scss"
   fi
+  read -r hw hh <<<"$hit"
+  printf '%s\n' "// the invisible slider of the bars: as big as their 30 cells in $1" \
+    ".hit, .hit trough { min-width: $hw; min-height: $hh; }" >> "$d/font.scss"
 fi
 
 # gtk apps styled like the setup: thunar and waypaper (same size as the eww popups)

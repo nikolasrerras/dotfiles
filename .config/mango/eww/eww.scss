@@ -109,17 +109,20 @@
 .osd { padding: 8px 16px; }
 
 
-// media seek bar: each cell is a button
-.cell:hover { color: $accent; }
-
 // audio bars: same accent color as the music bar
 .audio-row .cell { color: $accent; }
-.audio-row .cell:hover { color: $fg; }
+
+// the bars: the cells are only drawn, an invisible slider under the pointer takes the clicks (eww.yuck).
+// It must be exactly as big as the 30 cells: font.scss (fontset) sets its size for each font.
+// The trough fills it whole (gtk only reacts to clicks on the trough), the slider knob has no size
+// (so a click lands at its own point), and nothing of it is drawn
+.hit, .hit trough, .hit highlight, .hit slider { background: none; border: none; box-shadow: none; }
+.hit slider { min-width: 0; min-height: 0; margin: 0; padding: 0; }
 
 // popup backdrop: fully transparent, only catches clicks
 .backdrop { background-color: rgba(0, 0, 0, 0); }
 
-// bigger click area for the bar cells (transparent, the glyphs stay the same)
+// bigger cells (transparent padding, the glyphs stay the same): the slider over them is as tall
 .cell { padding: 4px 0; }
 
 // the bar when the player gives no length (or a live stream): dimmed, it cannot seek

@@ -2,3 +2,5 @@
 .bar > label { min-width: 80px; }
 .audio-row > label { min-width: 70px; }
 .sys { min-width: 540px; }
+// the invisible slider of the bars: as big as their 30 cells in departure
+.hit, .hit trough { min-width: 420px; min-height: 36px; }

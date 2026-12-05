@@ -9,7 +9,7 @@
   "~/.config/mango/eww/scripts/media.sh")
 
 (defvar media_open false)
-(defpoll progress :interval "1s" :run-while media_open :initial '{"pos":"00:00","len":"00:00","lensec":0,"filled":0}'
+(defpoll progress :interval "1s" :run-while media_open :initial '{"pos":"00:00","len":"00:00","lensec":0,"filled":0,"frac":0}'
   "~/.config/mango/eww/scripts/bar.sh")
 (defpoll loop :interval "1s" :run-while media_open :initial "None"
   "playerctl -p playerctld loop 2>/dev/null || echo None")
@@ -48,10 +48,14 @@
       (box :orientation "h" :space-evenly false :visible {progress.lensec <= 0}
         (for i in "[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29]"
           (label :class "cells-off" :text "░")))
-      (box :orientation "h" :space-evenly false :visible {progress.lensec > 0}
-        (for i in "[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29]"
-          (button :class "cell" :onclick "playerctl -p playerctld position ${i * progress.lensec / 30}"
-            "${i < progress.filled ? '█' : '░'}")))
+      ;; the cells only show the position; an invisible slider over them takes the click or drag, so it seeks
+      ;; to the exact point under the pointer (in thousandths of the track), not to the start of a cell
+      (overlay :visible {progress.lensec > 0}
+        (scale :class "hit" :min 0 :max 1001 :value {progress.frac}
+               :onchange "setsid -f ~/.config/mango/eww/scripts/latest.sh seek ~/.config/mango/eww/scripts/bar.sh seek {} ${progress.lensec}")
+        (box :orientation "h" :space-evenly false
+          (for i in "[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29]"
+            (label :class "cell" :text "${i < progress.filled ? '█' : '░'}"))))
       (label :text {progress.len}))
     (box :class "controls media-controls" :orientation "h" :space-evenly true
       (button :class {shuffle == "On" ? "btn active" : "btn"}
@@ -169,11 +173,15 @@
 (defwidget audio-row [key value muted cmd onmute icon]
   (box :class "audio-row" :orientation "h" :space-evenly false :spacing 10
     (label :class "key" :xalign 0 :text key)
-    (eventbox :hexpand true :onscroll "setsid -f ~/.config/mango/eww/scripts/audio.sh step ${cmd} {}"
-      (box :orientation "h" :space-evenly false
-        (for i in "[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29]"
-          (button :class "cell" :onclick "setsid -f ~/.config/mango/eww/scripts/audio.sh ${cmd} ${round((i + 1) * 10 / 3, 0)}"
-            "${i * 10 / 3 < value ? '█' : '░'}"))))
+    ;; the cells only show the level; an invisible slider over them takes the click, drag or scroll (1% a step),
+    ;; so the level is the one under the pointer. Above 100 (set by an app itself) it shows 100 and is left alone
+    (box :hexpand true
+      (overlay :halign "start"
+        (scale :class "hit" :min 0 :max 101 :value {value > 100 ? 100 : value}
+               :onchange "setsid -f ~/.config/mango/eww/scripts/latest.sh audio-${cmd} ~/.config/mango/eww/scripts/audio.sh slide ${cmd} {}")
+        (box :orientation "h" :space-evenly false
+          (for i in "[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29]"
+            (label :class "cell" :text "${i * 10 / 3 < value ? '█' : '░'}")))))
     (label :class "val" :width 40 :xalign 1 :text {muted ? "mute" : "${value}%"})
     (button :class {muted ? "btn active" : "btn"} :onclick onmute icon)))
 
