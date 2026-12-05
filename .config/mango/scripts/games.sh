@@ -3,26 +3,46 @@
 # (mango only; started by exec_once in the mango config)
 # A window is a game when its process was started by Steam (SteamGameId in its environment: native games too),
 # or, if that cannot be read, when its appid is steam_app_* / gamescope.
+# An installed app (zen, discord, brave… : anything with a .desktop file) is never a game, even with a SteamGameId:
+# opened by a game or its launcher (a link) while it was not running yet, it inherits the game's environment.
 # Windows of the same game (launcher, splash, then the game itself) all go to the same tag.
 MAIN=DP-1
 APPID_RE='^(steam_app_|gamescope$)'
+
+# appids of the installed apps, lowercase: the name and StartupWMClass of every system / flatpak .desktop file
+# (not ~/.local/share/applications: steam writes its game shortcuts there)
+declare -A installed=()
+load_installed() {
+  local files=() n
+  installed=()
+  shopt -s nullglob
+  files=(/usr/share/applications/*.desktop /var/lib/flatpak/exports/share/applications/*.desktop
+         "$HOME"/.local/share/flatpak/exports/share/applications/*.desktop)
+  shopt -u nullglob
+  ((${#files[@]})) || return
+  while IFS= read -r n; do [[ -n $n ]] && installed[$n]=1; done < <(
+    awk 'FNR == 1 { n = FILENAME; sub(/.*\//, "", n); sub(/\.desktop$/, "", n); print tolower(n) }
+         /^StartupWMClass=/ { sub(/\r$/, ""); print tolower(substr($0, 16)) }' "${files[@]}")
+}
 
 # game key of a window: "sg:<SteamGameId>", "app:<appid>", "" = not a game, "?" = cannot tell yet
 game_key() {  # pid appid
   local pid=$1 appid=$2 sg
   [[ $appid == steam ]] && { echo ""; return; }
+  [[ -z $appid ]] && { echo "?"; return; }  # appid not set yet: look again on the next event
+  [[ ! $appid =~ $APPID_RE && -n ${installed[${appid,,}]} ]] && { echo ""; return; }  # an installed app
   if [[ $pid =~ ^[0-9]+$ && -r /proc/$pid/environ ]]; then
     sg=$(tr '\0' '\n' </proc/"$pid"/environ 2>/dev/null | sed -n 's/^SteamGameId=//p' | head -n1)
     [[ -n $sg && $sg != 0 ]] && { echo "sg:$sg"; return; }
   fi
   [[ $appid =~ $APPID_RE ]] && { echo "app:$appid"; return; }
-  [[ -z $appid ]] && { echo "?"; return; }  # appid not set yet: look again on the next event
   echo ""
 }
 
 # mmsg watch ends when mango reloads its config or its ipc restarts: start it again;
 # each start skips the games already open, so they stay where they are
 while true; do
+  load_installed      # again on every start, so apps installed meanwhile count too
   declare -A key=()   # client id -> game key
   first=1
   stdbuf -oL mmsg watch all-clients | while read -r line; do
