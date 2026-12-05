@@ -8,5 +8,9 @@ Nice=19
 IOSchedulingClass=idle
 Environment=RESTIC_REPOSITORY=/mnt/hdd/backup/restic
 Environment=RESTIC_PASSWORD_FILE=%h/.config/restic/password
-ExecStart=/usr/bin/restic backup %h --exclude-file=%h/.config/restic/excludes --exclude-caches --quiet
-ExecStartPost=/usr/bin/restic forget --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune --quiet
+# --retry-lock: while restic-check holds the repository (both can run at once after the pc was off), wait for it
+ExecStart=/usr/bin/restic backup %h --exclude-file=%h/.config/restic/excludes --exclude-caches --quiet --retry-lock 1h
+ExecStartPost=/usr/bin/restic forget --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune --quiet --retry-lock 1h
+# a notification only when it fails (the disk not mounted, the repository locked, files that could not be read
+# = exit 3, a failed forget / prune); the details stay in: journalctl --user -u restic-backup
+ExecStopPost=/bin/sh -c '[ "$SERVICE_RESULT" = success ] || notify-send -u critical -a restic "backup failed" "journalctl --user -u restic-backup"'

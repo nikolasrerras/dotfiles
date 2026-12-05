@@ -2,13 +2,16 @@
 Description=restic check of the backup in /mnt/hdd (repository structure + 5% of the data read back)
 # the backup disk must be mounted
 RequiresMountsFor=/mnt/hdd/backup/restic
+# both timers are Persistent: after the pc was off, both can start together; then the backup goes first
+After=restic-backup.service
 
 [Service]
 Type=oneshot
 Environment=RESTIC_REPOSITORY=/mnt/hdd/backup/restic
 Environment=RESTIC_PASSWORD_FILE=%h/.config/restic/password
 # --read-data-subset=5%: reads back a different 5% of the stored data each run, so bad sectors show up over time
-ExecStart=/usr/bin/restic check --read-data-subset=5%
+# --retry-lock: if the backup started first anyway (it holds the repository), wait for it instead of failing
+ExecStart=/usr/bin/restic check --read-data-subset=5% --retry-lock 1h
 # a notification only when it fails (the result also stays in: journalctl --user -u restic-check)
 ExecStopPost=/bin/sh -c '[ "$SERVICE_RESULT" = success ] || notify-send -u critical -a restic "backup check failed" "journalctl --user -u restic-check"'
 Nice=19
